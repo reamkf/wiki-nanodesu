@@ -262,6 +262,10 @@ function alignment(
 				const last = inserts[inserts.length - 1];
 				if (last && last.rowIndex + last.count === rowIndex) last.count++;
 				else inserts.push({ rowIndex, count: 1 });
+			} else {
+				const tailRow = ++remoteIndex;
+				if ([base.formatted, base.raw, base.formulas].some(matrix => rowHasValue(matrix[tailRow])))
+					throw new Error(`${config.sheetName}: Sheets ${tailRow + (config.range?.startRow ?? 1)}行目は記入途中のため追加できません。`);
 			}
 		}
 	}

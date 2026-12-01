@@ -84,6 +84,19 @@ describe("Sheets同期計画のキー対応", () => {
 		expect(plan.updates.every((update) => update.range.endsWith("3"))).toBe(true);
 	});
 
+	test("末尾の記入途中の行を表示値・内部値・数式のいずれでも保護する", () => {
+		const local = [headers, added, oldA, oldB];
+		for (const value of [" ", 0, false, '=IF(TRUE,"","")']) {
+			const base = snapshot([headers, oldA, []]);
+			if (value === " ") base.formatted[2] = ["", "", value];
+			else if (typeof value === "string") base.formulas[2] = ["", "", value];
+			else base.raw[2] = ["", "", value];
+			expect(() => createSheetPlan(eventConfig, local, "hash", base)).toThrow("Sheets 3行目");
+		}
+		expect(createSheetPlan(eventConfig, local, "hash", snapshot([headers, oldA, []])).inserts)
+			.toEqual([{ rowIndex: 1, count: 1 }]);
+	});
+
 	test("イベント名が同じでも開催開始が違えば別レコードになる", () => {
 		const repeated = [...oldA];
 		repeated[1] = "2026/11/01";

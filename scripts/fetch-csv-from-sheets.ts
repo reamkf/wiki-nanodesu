@@ -13,7 +13,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as dotenv from "dotenv";
-import { execSync } from "child_process";
+import { execFileSync } from "node:child_process";
 import Papa from "papaparse";
 import { csvDiffReport } from "./csv-diff";
 import { getSheetsAccessToken } from "./sheets-auth";
@@ -30,13 +30,6 @@ const ANSI = {
 	dim: "\x1b[2m",
 } as const;
 
-function logInfo(message: string, ...args: unknown[]): void {
-	console.log(`${ANSI.dim}${message}${ANSI.reset}`, ...args);
-}
-
-function logSuccess(message: string, ...args: unknown[]): void {
-	console.log(`${ANSI.green}${message}${ANSI.reset}`, ...args);
-}
 
 function logWarn(message: string, ...args: unknown[]): void {
 	console.warn(`${ANSI.yellow}${message}${ANSI.reset}`, ...args);
@@ -335,111 +328,58 @@ export async function fetchSheetData(token: string, config: SheetConfig): Promis
 	}
 }
 
-/**
- * シートからデータを取得してCSVとして保存
- */
-async function processSheet(token: string, config: SheetConfig): Promise<void> {
-	try {
-		// シートからデータを取得
-		const values = await fetchSheetData(token, config);
-
-		if (values.length === 0) {
-			return;
-		}
-
-		// 期待される列数を計算（範囲指定がある場合）
-		let expectedColumns: number | undefined;
-		if (config.range && config.range.endColumn && config.range.startColumn) {
-			expectedColumns = config.range.endColumn - config.range.startColumn + 1;
-		}
-
-		// 実際のデータの最大列数
-		// const actualMaxColumns = Math.max(...values.map(row => row.length));
-
-		// 百分率の表記ゆれだけの変更は差分にしない
-		const previousCsv = fs.existsSync(config.filePath)
-			? fs.readFileSync(config.filePath, "utf8")
-			: "";
-		const csvData = fetchedCsv(previousCsv, values, expectedColumns);
-
-		// ファイルパスのディレクトリを作成（存在しない場合）
-		const dir = path.dirname(config.filePath);
-		if (!fs.existsSync(dir)) {
-			fs.mkdirSync(dir, { recursive: true });
-		}
-
-		// CSVファイルとして保存
-		fs.writeFileSync(config.filePath, csvData, "utf8");
-	} catch (error) {
-		logError(`   ❌ シート「${config.sheetName}」の処理でエラーが発生しました:`, error);
-		throw error;
+export async function fetchCsvFiles(
+	root: string,
+	configs: SheetConfig[],
+	shouldCommit: boolean,
+	getToken = getSheetsAccessToken,
+	fetchSheet = fetchSheetData,
+	beforeCommit?: () => void,
+): Promise<void> {
+	const git = (...args: string[]) => execFileSync("git", ["--literal-pathspecs", ...args], {
+		cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
+	});
+	const paths = configs.map(config => config.filePath);
+	function checkTargets() {
+		if (git("status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--", ...paths))
+			throw new Error("取得先CSVにローカルの変更があります。保存せずに中断します。");
+		const entries = git("ls-files", "-v", "--stage", "-z", "--", ...paths).split("\0").filter(Boolean);
+		if (entries.length !== paths.length || entries.some(entry => !/^H 100(?:644|755) [0-9a-f]+ 0\t/.test(entry)))
+			throw new Error("取得先CSVのGit状態を確認できません。");
 	}
-}
-
-/**
- * メイン処理
- */
-async function main(): Promise<void> {
-	logInfo("🦉 Google Sheets からCSVファイルを取得中...");
-
-	const args = process.argv.slice(2);
-	const shouldCommit = args.includes("--commit");
-
-	try {
-		const token = await getSheetsAccessToken();
-
-		// 各シート設定に基づいてデータを処理
-		let successCount = 0;
-		let errorCount = 0;
-
-		for (const config of sheetConfigs) {
-			try {
-				await processSheet(token, config);
-				successCount++;
-			} catch (error) {
-				logError(`シート「${config.sheetName}」の処理に失敗しました:`, error);
-				errorCount++;
-			}
-		}
-
-		logSuccess(`成功: ${successCount}ファイル`);
-		if (errorCount > 0) {
-			logError(`失敗: ${errorCount}ファイル`);
-		}
-
-		if (errorCount > 0) {
-			process.exit(1);
-		}
-
-		console.log(csvDiffReport());
-
-		if (shouldCommit) {
-			try {
-				let diffExists = false;
-				try {
-					execSync("git diff --exit-code csv/*.csv").toString();
-				} catch {
-					diffExists = true;
-				}
-				if (diffExists) {
-					execSync("git add csv/*.csv");
-					execSync('git commit -m "chore: update csv files"');
-					logSuccess("差分が見つかりました。コミットしました。");
-				} else {
-					logInfo("差分はありませんでした。");
-				}
-			} catch (error) {
-				logError("❌ gitのコミットに失敗しました:", error);
-				process.exit(1);
-			}
-		}
-	} catch (error) {
-		logError("❌ 処理中にエラーが発生しました:", error);
-		process.exit(1);
+	git("rev-parse", "--verify", "HEAD");
+	if (shouldCommit && git("diff", "--cached", "--name-only", "-z"))
+		throw new Error("stage済みの変更があるため取得コミットを中断します。");
+	checkTargets();
+	const previous = paths.map(name => fs.readFileSync(path.resolve(root, name)));
+	const token = await getToken();
+	const changes: { index: number; text: string }[] = [];
+	for (const [index, config] of configs.entries()) {
+		const values = await fetchSheet(token, config);
+		if (!values.length) continue;
+		const { startColumn, endColumn } = config.range ?? {};
+		const before = previous[index].toString("utf8");
+		const text = fetchedCsv(before, values, endColumn && startColumn ? endColumn - startColumn + 1 : undefined);
+		if (text !== before) changes.push({ index, text });
 	}
+	checkTargets();
+	for (const [index, name] of paths.entries()) {
+		if (!fs.readFileSync(path.resolve(root, name)).equals(previous[index]))
+			throw new Error(`取得中にCSVが変更されました: ${name}`);
+	}
+	for (const { index, text } of changes) fs.writeFileSync(path.resolve(root, paths[index]), text);
+	beforeCommit?.();
+	if (shouldCommit && changes.length)
+		git("commit", "--only", "-m", "chore: update csv files", "--", ...changes.map(({ index }) => paths[index]));
 }
 
 // スクリプトが直接実行された場合のみmain関数を実行
 if (import.meta.main) {
-	main();
+	try {
+		await fetchCsvFiles(process.cwd(), sheetConfigs, process.argv.includes("--commit"),
+			getSheetsAccessToken, fetchSheetData, () => console.log(csvDiffReport()));
+	} catch (error) {
+		logError("CSV取得を中断しました:", error);
+		process.exitCode = 1;
+	}
 }

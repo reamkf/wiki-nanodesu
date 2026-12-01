@@ -214,8 +214,10 @@ function mutationMatches(
 		const position = updatePosition(plan.config, update.range);
 		touched.set(`${position.row}:${position.column}`, update.values[0][0]);
 	}
-	for (let row = 0; row < Math.max(rowLength(before), rowLength(after)); row++) {
-		for (let column = 0; column < width(plan, before, after); column++) {
+	const rows = Math.max(rowLength(before), rowLength(after));
+	const columns = width(plan, before, after);
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < columns; column++) {
 			const value = touched.get(`${row}:${column}`);
 			if (value !== undefined) {
 				const actual = after.raw[row]?.[column] ?? "";

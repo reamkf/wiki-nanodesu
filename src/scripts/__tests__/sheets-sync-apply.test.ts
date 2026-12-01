@@ -308,6 +308,23 @@ describe("Sheets安全適用の状態遷移", () => {
 		}
 	});
 
+	test("幅未指定でも更新対象外の末尾列が読戻しで増えたら停止する", async () => {
+		const state = fixture([headers, oldRow], [headers, [...oldRow.slice(0, 2), "変更", ""]]);
+		try {
+			const options = {
+				...state.options,
+				request: async (suffix: string, body: unknown) => {
+					await state.options.request(suffix, body);
+					state.snapshot.raw[1].push("別作業");
+				},
+			};
+			await expect(applySyncPlan(state.plan, options)).rejects.toThrow("実行結果を確定できません");
+			expect(state.calls).toHaveLength(1);
+		} finally {
+			state.cleanup();
+		}
+	});
+
 	test("RAW更新時に保護数式自体が変われば実行結果を確定しない", async () => {
 		const baseValues = [headers, [...oldRow.slice(0, 3), "3"]];
 		const local = [headers, [oldRow[0], oldRow[1], "更新リンク", "3"]];
@@ -362,6 +379,17 @@ describe("Sheets安全適用の状態遷移", () => {
 				"変更されています",
 			);
 			expect(state.calls).toHaveLength(calls);
+		} finally {
+			state.cleanup();
+		}
+	});
+
+	test("旧計画でキーのない記入途中の行に書き込まない", async () => {
+		const state = fixture([headers, oldRow], [headers, oldRow, newRow]);
+		try {
+			state.sheet.base.raw.push(["", "", false]);
+			await expect(applySyncPlan(state.plan, state.options)).rejects.toThrow("Sheets 3行目");
+			expect(state.calls).toEqual([]);
 		} finally {
 			state.cleanup();
 		}
