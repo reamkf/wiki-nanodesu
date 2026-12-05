@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { calculateSeasonCount, getDojoSeasonPageNames } from "../dojoSeason";
+import { calculateSeasonCount, getDojoSeasonPageNames, getLionDojoSeasonPageNames } from "../dojoSeason";
 
 describe("calculateSeasonCount", () => {
 	test("2020-08-01のカウントが正しい", () => {
@@ -51,6 +51,24 @@ describe("getDojoSeasonPageNames", () => {
 			"シーサーバル道場（β2-2）",
 			"シーサーバル道場（β2）",
 			"シーサーバル道場",
+		]);
+	});
+});
+
+describe("getLionDojoSeasonPageNames", () => {
+	test("日本時間の開始前は空、開始後は2か月ごとに降順で生成する", () => {
+		expect(getLionDojoSeasonPageNames(new Date("2026-09-30T14:59:59Z"))).toEqual([]);
+		expect(getLionDojoSeasonPageNames(new Date("2026-09-30T15:00:00Z"))).toEqual([
+			"じょーとー獅子道場（2026年10月～11月）",
+		]);
+		expect(getLionDojoSeasonPageNames(new Date("2026-12-31T15:00:00Z"))).toEqual([
+			"じょーとー獅子道場（2026年12月～2027年1月）",
+			"じょーとー獅子道場（2026年10月～11月）",
+		]);
+		expect(getLionDojoSeasonPageNames(new Date("2027-01-31T15:00:00Z"))).toEqual([
+			"じょーとー獅子道場（2027年2月～3月）",
+			"じょーとー獅子道場（2026年12月～2027年1月）",
+			"じょーとー獅子道場（2026年10月～11月）",
 		]);
 	});
 });

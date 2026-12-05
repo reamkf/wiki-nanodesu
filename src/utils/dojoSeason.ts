@@ -45,3 +45,18 @@ export function getDojoSeasonPageNames(currentSeasonCount: number): string[] {
 		"シーサーバル道場",
 	];
 }
+
+export function getLionDojoSeasonPageNames(date = new Date()): string[] {
+	const jstDate = getJSTDate(date);
+	const currentMonth = jstDate.getUTCFullYear() * 12 + jstDate.getUTCMonth();
+	const firstMonth = 2026 * 12 + 9;
+	const seasonCount = Math.max(0, Math.floor((currentMonth - firstMonth) / 2) + 1);
+
+	return Array.from({ length: seasonCount }, (_, index) => {
+		const startMonth = firstMonth + (seasonCount - index - 1) * 2;
+		const year = Math.floor(startMonth / 12);
+		const month = (startMonth % 12) + 1;
+		const end = month === 12 ? `${year + 1}年1月` : `${month + 1}月`;
+		return `じょーとー獅子道場（${year}年${month}月～${end}）`;
+	});
+}

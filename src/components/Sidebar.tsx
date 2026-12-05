@@ -3,7 +3,7 @@ import { getFriendsData } from "@/data/friendsData";
 import { FriendsDataRow } from "@/types/friends";
 import { getPhotoData } from "@/data/photoData";
 import { getWikiNanodaPageUrl } from "@/utils/wikiNanodaUrl";
-import { getCurrentSeasonCount, getDojoSeasonPageNames } from "@/utils/dojoSeason";
+import { getCurrentSeasonCount, getDojoSeasonPageNames, getLionDojoSeasonPageNames } from "@/utils/dojoSeason";
 import { toHiragana } from "@/utils/kanjiToHiragana";
 
 export interface SidebarLinkItem {
@@ -63,7 +63,8 @@ export async function Sidebar() {
 	];
 
 	const dojoSeasonPages = getDojoSeasonPageNames(getCurrentSeasonCount());
-	const pastDojoSeasonPageSet = new Set(dojoSeasonPages.slice(1));
+	const lionDojoSeasonPages = getLionDojoSeasonPageNames();
+	const pastDojoSeasonPageSet = new Set([...dojoSeasonPages.slice(1), ...lionDojoSeasonPages.slice(1)]);
 	const sideBarPagesNanoda = [
 		"初心者指南",
 		"Ｑ＆Ａ",
@@ -75,13 +76,16 @@ export async function Sidebar() {
 		"シールコレクション",
 		"探検隊Lvとスタミナ",
 		"わいわいツリーハウス",
+		"フレンズおてつだい機能",
 		"ピクニック",
 		"家具",
 		"シーサーバル道場・概要",
 		"シーサーバル道場・基本戦術",
 		dojoSeasonPages[0],
 		"じょーとー獅子道場・概要",
+		lionDojoSeasonPages[0],
 		...dojoSeasonPages.slice(1),
+		...lionDojoSeasonPages.slice(1),
 		"ちからくらべ",
 		"とくべつくんれん",
 		"むちゃ攻略",

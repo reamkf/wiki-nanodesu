@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { getCurrentSeasonCount, getDojoSeasonPageNames } from "../../src/utils/dojoSeason";
+import { getCurrentSeasonCount, getDojoSeasonPageNames, getLionDojoSeasonPageNames } from "../../src/utils/dojoSeason";
 import { getWikiNanodaPageUrl } from "../../src/utils/wikiNanodaUrl";
 
 test("道場の過去シーズンは道場またはどうじょ以降の検索で降順表示される", async ({ page }) => {
@@ -16,6 +16,21 @@ test("道場の過去シーズンは道場またはどうじょ以降の検索�
 		.filter({ hasText: /^シーサーバル道場(?:（β2(?:-\d+)?）)?$/ });
 	const seasonPages = getDojoSeasonPageNames(getCurrentSeasonCount());
 	const latestSeasonPage = seasonPages[0];
+	const lionDojoLinks = sidebar
+		.locator('li[id^="sidebar-nanoda-"] a')
+		.filter({ hasText: /^じょーとー獅子道場（/ });
+	const lionSeasonPages = getLionDojoSeasonPageNames();
+	await expect(lionDojoLinks).toHaveText(lionSeasonPages.slice(0, 1));
+	for (const query of ["じょーとー", "どうじ", "じょーとーししどうじ"]) {
+		await searchInput.fill(query);
+		await expect(lionDojoLinks).toHaveText(lionSeasonPages.slice(0, 1));
+	}
+	for (const query of ["道場", "どうじょ", "じょーとーししどうじょ"]) {
+		await searchInput.fill(query);
+		await expect(lionDojoLinks).toHaveText(lionSeasonPages);
+	}
+	await searchInput.clear();
+	await expect(lionDojoLinks).toHaveText(lionSeasonPages.slice(0, 1));
 
 	await expect(dojoLinks).toHaveText([latestSeasonPage]);
 	await searchInput.fill("シーサー");
@@ -39,7 +54,9 @@ test("道場の過去シーズンは道場またはどうじょ以降の検索�
 		"シーサーバル道場・基本戦術",
 		latestSeasonPage,
 		"じょーとー獅子道場・概要",
+		...lionSeasonPages.slice(0, 1),
 		...seasonPages.slice(1),
+		...lionSeasonPages.slice(1),
 	]);
 	await searchInput.fill("シーサーバル道場");
 	await expect(dojoLinks).toHaveText(seasonPages);
