@@ -3,7 +3,11 @@ import { getFriendsData } from "@/data/friendsData";
 import { FriendsDataRow } from "@/types/friends";
 import { getPhotoData } from "@/data/photoData";
 import { getWikiNanodaPageUrl } from "@/utils/wikiNanodaUrl";
-import { getCurrentSeasonCount, getDojoSeasonPageNames, getLionDojoSeasonPageNames } from "@/utils/dojoSeason";
+import {
+	getCurrentSeasonCount,
+	getDojoSeasonPageNames,
+	getLionDojoSeasonPageNames,
+} from "@/utils/dojoSeason";
 import { toHiragana } from "@/utils/kanjiToHiragana";
 
 export interface SidebarLinkItem {
@@ -64,7 +68,10 @@ export async function Sidebar() {
 
 	const dojoSeasonPages = getDojoSeasonPageNames(getCurrentSeasonCount());
 	const lionDojoSeasonPages = getLionDojoSeasonPageNames();
-	const pastDojoSeasonPageSet = new Set([...dojoSeasonPages.slice(1), ...lionDojoSeasonPages.slice(1)]);
+	const pastDojoSeasonPageSet = new Set([
+		...dojoSeasonPages.slice(1),
+		...lionDojoSeasonPages.slice(1),
+	]);
 	const sideBarPagesNanoda = [
 		"初心者指南",
 		"Ｑ＆Ａ",
@@ -180,31 +187,20 @@ export async function Sidebar() {
 		text: name,
 	}));
 
-	const allTextsToConvert = [
-		...sideBarLinksNanodesuBase.map((l) => l.text),
-		...sideBarLinksNanodaBase.map((l) => l.text),
-		...friendsLinksBase.map((l) => l.text),
-		...photoLinksBase.map((l) => l.text),
-	];
-	const hiraganaResults = await Promise.all(allTextsToConvert.map((t) => toHiragana(t)));
-
-	let idx = 0;
-	const sideBarLinksNanodesu: SidebarLinkItem[] = sideBarLinksNanodesuBase.map((link) => ({
-		...link,
-		textHiragana: hiraganaResults[idx++],
-	}));
-	const sideBarLinksNanoda: SidebarLinkItem[] = sideBarLinksNanodaBase.map((link) => ({
-		...link,
-		textHiragana: hiraganaResults[idx++],
-	}));
-	const friendsLinks: SidebarLinkItem[] = friendsLinksBase.map((link) => ({
-		...link,
-		textHiragana: hiraganaResults[idx++],
-	}));
-	const photoLinks: SidebarLinkItem[] = photoLinksBase.map((link) => ({
-		...link,
-		textHiragana: hiraganaResults[idx++],
-	}));
+	const [sideBarLinksNanodesu, sideBarLinksNanoda, friendsLinks, photoLinks] = await Promise.all(
+		[sideBarLinksNanodesuBase, sideBarLinksNanodaBase, friendsLinksBase, photoLinksBase].map(
+			(links) =>
+				Promise.all(
+					links.map(async (link): Promise<SidebarLinkItem> => ({
+						...link,
+						// 形態素解析では「獅子」を「じし」と誤読する。
+						textHiragana: await toHiragana(
+							link.text.replace("じょーとー獅子道場", "じょーとーしし道場"),
+						),
+					})),
+				),
+		),
+	);
 
 	return (
 		<SidebarClient
