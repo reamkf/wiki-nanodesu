@@ -201,7 +201,6 @@ function assertFormulaResults(plan: SheetPlan, snapshot: SheetSnapshot): void {
 	}
 }
 
-
 function mutationMatches(
 	plan: SheetPlan,
 	before: SheetSnapshot,

@@ -122,7 +122,9 @@ function numbersEqual(left: number, right: number): boolean {
 export function percentValuesEqual(left: string, right: string): boolean {
 	const leftValue = percentValue(left);
 	const rightValue = percentValue(right);
-	return leftValue !== undefined && rightValue !== undefined && numbersEqual(leftValue, rightValue);
+	return (
+		leftValue !== undefined && rightValue !== undefined && numbersEqual(leftValue, rightValue)
+	);
 }
 
 function percentEqual(local: string, remote: string, raw: string | number | boolean): boolean {
@@ -220,8 +222,7 @@ function alignment(
 				trailingEmpty = true;
 				return [];
 			}
-			if (trailingEmpty)
-				throw new Error(`${config.sheetName}: ${label}の識別キーが空です。`);
+			if (trailingEmpty) throw new Error(`${config.sheetName}: ${label}の識別キーが空です。`);
 			if (values.some((value) => value === ""))
 				throw new Error(`${config.sheetName}: ${label}の識別キーが空です。`);
 			const key = JSON.stringify(values);
@@ -264,8 +265,14 @@ function alignment(
 				else inserts.push({ rowIndex, count: 1 });
 			} else {
 				const tailRow = ++remoteIndex;
-				if ([base.formatted, base.raw, base.formulas].some(matrix => rowHasValue(matrix[tailRow])))
-					throw new Error(`${config.sheetName}: Sheets ${tailRow + (config.range?.startRow ?? 1)}行目は記入途中のため追加できません。`);
+				if (
+					[base.formatted, base.raw, base.formulas].some((matrix) =>
+						rowHasValue(matrix[tailRow]),
+					)
+				)
+					throw new Error(
+						`${config.sheetName}: Sheets ${tailRow + (config.range?.startRow ?? 1)}行目は記入途中のため追加できません。`,
+					);
 			}
 		}
 	}

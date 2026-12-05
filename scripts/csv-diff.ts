@@ -21,7 +21,8 @@ function escapeCell(value: string): string {
 function rows(text: string): string[][] {
 	if (!text) return [];
 	const result = Papa.parse<string[]>(text.replace(/^\uFEFF/, "").replace(/\r?\n$/, ""));
-	if (result.errors.length) throw new Error(`CSVの解析に失敗しました: ${result.errors[0].message}`);
+	if (result.errors.length)
+		throw new Error(`CSVの解析に失敗しました: ${result.errors[0].message}`);
 	return result.data;
 }
 
@@ -32,7 +33,10 @@ export function csvDiffReport(prBody = false): string {
 	if (files.length === 0) return "CSVに差分はありません。\n";
 	const lines = [
 		...(prBody
-			? ["Google SheetsからCSVファイルを自動取得したのです。差分を確認してマージしてほしいのです。", ""]
+			? [
+					"Google SheetsからCSVファイルを自動取得したのです。差分を確認してマージしてほしいのです。",
+					"",
+				]
 			: []),
 		"| ファイル | 行 | 変更 | 列 | 変更前 | 変更後 |",
 		"| --- | --- | --- | --- | --- | --- |",
@@ -51,11 +55,15 @@ export function csvDiffReport(prBody = false): string {
 		bytes += size;
 	}
 	for (const file of files) {
-		const old = rows(git("ls-tree", "--name-only", "HEAD", "--", file) ? git("show", `HEAD:${file}`) : "");
+		const old = rows(
+			git("ls-tree", "--name-only", "HEAD", "--", file) ? git("show", `HEAD:${file}`) : "",
+		);
 		const current = rows(existsSync(file) ? readFileSync(file, "utf8") : "");
 		const headers = current[0] ?? old[0] ?? [];
 		const name = basename(file, ".csv");
-		const keys = KEY_HEADERS[name] ?? (name === "フォト火力データ" ? ["フォトID", "変化前・後", "条件"] : [headers[0]]);
+		const keys =
+			KEY_HEADERS[name] ??
+			(name === "フォト火力データ" ? ["フォトID", "変化前・後", "条件"] : [headers[0]]);
 		// 行ラベルには識別キーの先頭列を使う（フォトデータの先頭列はレア度のため）
 		const labelColumn = keys.find((column) => headers.includes(column)) ?? headers[0];
 		const key = (row: string[], header: string[]) => {
@@ -76,14 +84,21 @@ export function csvDiffReport(prBody = false): string {
 		for (let i = 1; i < current.length; i++) {
 			const value = key(current[i], current[0]);
 			const index = value ? oldByKey.get(value)?.shift() : undefined;
-			if (index !== undefined) { matches.set(i, index); used.add(index); }
+			if (index !== undefined) {
+				matches.set(i, index);
+				used.add(index);
+			}
 		}
 		// 識別キー自体の変更も、前後の行で一意に挟まれた場合は更新として扱う。
 		for (let i = 1; i < current.length; i++) {
 			if (matches.has(i) || used.has(i) || i >= old.length) continue;
 			const before = i === 1 || matches.get(i - 1) === i - 1;
-			const after = (i === current.length - 1 && i === old.length - 1) || matches.get(i + 1) === i + 1;
-			if (before && after) { matches.set(i, i); used.add(i); }
+			const after =
+				(i === current.length - 1 && i === old.length - 1) || matches.get(i + 1) === i + 1;
+			if (before && after) {
+				matches.set(i, i);
+				used.add(i);
+			}
 		}
 		function compare(previous: string[], next: string[], label: string): void {
 			for (let column = 0; column < Math.max(previous.length, next.length); column++) {
@@ -102,11 +117,23 @@ export function csvDiffReport(prBody = false): string {
 			else compare(old[index], current[i], label);
 		}
 		for (let i = 1; i < old.length; i++) {
-			if (!used.has(i)) add([file, `${i + 1}行目: ${old[i][headers.indexOf(labelColumn)] ?? ""}`, "削除", "", "", ""]);
+			if (!used.has(i))
+				add([
+					file,
+					`${i + 1}行目: ${old[i][headers.indexOf(labelColumn)] ?? ""}`,
+					"削除",
+					"",
+					"",
+					"",
+				]);
 		}
 		if (truncated) break;
 	}
-	if (truncated) lines.push("", "差分が大きいため表を途中で省略しました。全差分はFiles changedまたは実行ログを確認してください。");
+	if (truncated)
+		lines.push(
+			"",
+			"差分が大きいため表を途中で省略しました。全差分はFiles changedまたは実行ログを確認してください。",
+		);
 	return `${lines.join("\n")}\n`;
 }
 

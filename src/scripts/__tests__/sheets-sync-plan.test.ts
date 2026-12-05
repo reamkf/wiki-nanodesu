@@ -93,8 +93,9 @@ describe("Sheets同期計画のキー対応", () => {
 			else base.raw[2] = ["", "", value];
 			expect(() => createSheetPlan(eventConfig, local, "hash", base)).toThrow("Sheets 3行目");
 		}
-		expect(createSheetPlan(eventConfig, local, "hash", snapshot([headers, oldA, []])).inserts)
-			.toEqual([{ rowIndex: 1, count: 1 }]);
+		expect(
+			createSheetPlan(eventConfig, local, "hash", snapshot([headers, oldA, []])).inserts,
+		).toEqual([{ rowIndex: 1, count: 1 }]);
 	});
 
 	test("イベント名が同じでも開催開始が違えば別レコードになる", () => {
@@ -171,7 +172,13 @@ describe("Sheets同期計画のキー対応", () => {
 			createSheetPlan(config, [headers, other, first, duplicate], "hash", base),
 		).toThrow("並べ替え");
 		const changed = [...first.slice(0, 4), "別結果"];
-		const plan = createSheetPlan(config, [headers, changed, duplicate, other], "hash", base, true);
+		const plan = createSheetPlan(
+			config,
+			[headers, changed, duplicate, other],
+			"hash",
+			base,
+			true,
+		);
 		expect(plan.inserts).toEqual([]);
 		expect(plan.updates).toEqual([]);
 		expect(plan.comparisons.find((cell) => cell.row === 2 && cell.column === 5)).toMatchObject({

@@ -37,12 +37,20 @@ test("既存CSVがない場合は取得した値をそのまま使う", () => {
 
 test("引用符の有無だけが異なる場合は既存CSVを保持する", () => {
 	const previous = '名前,説明\nフクロオオカミ,"耐性を減少させる "\n';
-	expect(fetchedCsv(previous, [["名前", "説明"], ["フクロオオカミ", "耐性を減少させる "]])).toBe(previous);
+	expect(
+		fetchedCsv(previous, [
+			["名前", "説明"],
+			["フクロオオカミ", "耐性を減少させる "],
+		]),
+	).toBe(previous);
 });
 
 test("セルの値が変わった場合は新しいCSVを保存する", () => {
 	const previous = '名前,説明\nフクロオオカミ,"耐性を減少させる "\n';
-	expect(fetchedCsv(previous, [["名前", "説明"], ["フクロオオカミ", "耐性を増加させる "]])).toBe(
-		"名前,説明\nフクロオオカミ,耐性を増加させる \n",
-	);
+	expect(
+		fetchedCsv(previous, [
+			["名前", "説明"],
+			["フクロオオカミ", "耐性を増加させる "],
+		]),
+	).toBe("名前,説明\nフクロオオカミ,耐性を増加させる \n");
 });

@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { getCurrentSeasonCount, getDojoSeasonPageNames, getLionDojoSeasonPageNames } from "../../src/utils/dojoSeason";
+import {
+	getCurrentSeasonCount,
+	getDojoSeasonPageNames,
+	getLionDojoSeasonPageNames,
+} from "../../src/utils/dojoSeason";
 import { getWikiNanodaPageUrl } from "../../src/utils/wikiNanodaUrl";
 
 test("道場の過去シーズンは道場またはどうじょ以降の検索で降順表示される", async ({ page }) => {

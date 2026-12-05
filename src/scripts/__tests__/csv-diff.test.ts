@@ -78,12 +78,17 @@ test("既存行のセルを比較し、追加・削除行は行単位で表示�
 		writeFileSync(file, 'フォト名,説明,値\n追加,新規,4\n既存,"新\n<a>|&",5\n残る,同じ,3\n');
 		run("git", "add", "csv");
 		const report = run("bun", script);
-		expect(report).toContain("| csv/フォトデータ.csv | 3行目: 既存 | 更新 | 説明 | 旧<br>文 | 新<br>&lt;a&gt;&#124;&amp; |");
+		expect(report).toContain(
+			"| csv/フォトデータ.csv | 3行目: 既存 | 更新 | 説明 | 旧<br>文 | 新<br>&lt;a&gt;&#124;&amp; |",
+		);
 		expect(report).toContain("| csv/フォトデータ.csv | 3行目: 既存 | 更新 | 値 | 1 | 5 |");
 		expect(report).toContain("| csv/フォトデータ.csv | 2行目: 追加 | 追加 |  |  |  |");
 		expect(report).toContain("| csv/フォトデータ.csv | 3行目: 削除 | 削除 |  |  |  |");
 		expect(report).not.toContain("新規");
-		writeFileSync(file, `フォト名,説明,値\n既存,${"大".repeat(30000)},1\n削除,古い,2\n残る,同じ,3\n`);
+		writeFileSync(
+			file,
+			`フォト名,説明,値\n既存,${"大".repeat(30000)},1\n削除,古い,2\n残る,同じ,3\n`,
+		);
 		expect(run("bun", script, "--pr-body")).toContain("表を途中で省略しました");
 		expect(run("bun", script)).toContain("大".repeat(30000));
 	} finally {

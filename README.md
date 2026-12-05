@@ -73,7 +73,7 @@ GitHub Actionsで取得するためには、リポジトリの「Settings」→�
     ```
 - E2Eテスト
   ビルド済みの静的ファイル(`out/`)に対してブラウザテストを実行
-    初回のみPlaywrightブラウザをインストールする
+  初回のみPlaywrightブラウザをインストールする
     ```sh
     bunx playwright install chromium
     ```
@@ -151,7 +151,6 @@ bun run get-csv-row --file csv/イベントデータ.csv --key '{"イベント�
 bun run update-csv-row --file csv/フレンズデータ.csv --key '{"ID":"シロツチノコ"}' --set '{"特別衣装数":"2"}'
 bun run update-csv-row --file csv/フレンズデータ.csv --key '{"ID":"シロツチノコ"}' --set '{"特別衣装数":"2"}' --write
 ```
-
 
 ### CSVの入力規則検証
 

@@ -318,7 +318,9 @@ describe("Sheets安全適用の状態遷移", () => {
 					state.snapshot.raw[1].push("別作業");
 				},
 			};
-			await expect(applySyncPlan(state.plan, options)).rejects.toThrow("実行結果を確定できません");
+			await expect(applySyncPlan(state.plan, options)).rejects.toThrow(
+				"実行結果を確定できません",
+			);
 			expect(state.calls).toHaveLength(1);
 		} finally {
 			state.cleanup();

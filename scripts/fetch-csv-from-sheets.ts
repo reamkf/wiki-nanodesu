@@ -30,7 +30,6 @@ const ANSI = {
 	dim: "\x1b[2m",
 } as const;
 
-
 function logWarn(message: string, ...args: unknown[]): void {
 	console.warn(`${ANSI.yellow}${message}${ANSI.reset}`, ...args);
 }
@@ -272,7 +271,11 @@ function arrayToCsv(data: unknown[][], expectedColumns?: number): string {
 		.join("\n");
 }
 
-export function fetchedCsv(previousCsv: string, values: unknown[][], expectedColumns?: number): string {
+export function fetchedCsv(
+	previousCsv: string,
+	values: unknown[][],
+	expectedColumns?: number,
+): string {
 	const nextCsv = `${arrayToCsv(keepPercentFormatting(previousCsv, values), expectedColumns)}\n`;
 	if (!previousCsv) return nextCsv;
 	const parse = (csv: string) =>
@@ -284,7 +287,9 @@ export function fetchedCsv(previousCsv: string, values: unknown[][], expectedCol
 		next.errors.length === 0 &&
 		previous.data.length === next.data.length &&
 		previous.data.every(
-			(row, i) => row.length === next.data[i].length && row.every((cell, j) => cell === next.data[i][j]),
+			(row, i) =>
+				row.length === next.data[i].length &&
+				row.every((cell, j) => cell === next.data[i][j]),
 		)
 	) {
 		return previousCsv;
@@ -336,22 +341,40 @@ export async function fetchCsvFiles(
 	fetchSheet = fetchSheetData,
 	beforeCommit?: () => void,
 ): Promise<void> {
-	const git = (...args: string[]) => execFileSync("git", ["--literal-pathspecs", ...args], {
-		cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
-	});
-	const paths = configs.map(config => config.filePath);
+	const git = (...args: string[]) =>
+		execFileSync("git", ["--literal-pathspecs", ...args], {
+			cwd: root,
+			encoding: "utf8",
+			maxBuffer: 16 * 1024 * 1024,
+		});
+	const paths = configs.map((config) => config.filePath);
 	function checkTargets() {
-		if (git("status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--", ...paths))
+		if (
+			git(
+				"status",
+				"--porcelain=v1",
+				"-z",
+				"--untracked-files=all",
+				"--ignored",
+				"--",
+				...paths,
+			)
+		)
 			throw new Error("取得先CSVにローカルの変更があります。保存せずに中断します。");
-		const entries = git("ls-files", "-v", "--stage", "-z", "--", ...paths).split("\0").filter(Boolean);
-		if (entries.length !== paths.length || entries.some(entry => !/^H 100(?:644|755) [0-9a-f]+ 0\t/.test(entry)))
+		const entries = git("ls-files", "-v", "--stage", "-z", "--", ...paths)
+			.split("\0")
+			.filter(Boolean);
+		if (
+			entries.length !== paths.length ||
+			entries.some((entry) => !/^H 100(?:644|755) [0-9a-f]+ 0\t/.test(entry))
+		)
 			throw new Error("取得先CSVのGit状態を確認できません。");
 	}
 	git("rev-parse", "--verify", "HEAD");
 	if (shouldCommit && git("diff", "--cached", "--name-only", "-z"))
 		throw new Error("stage済みの変更があるため取得コミットを中断します。");
 	checkTargets();
-	const previous = paths.map(name => fs.readFileSync(path.resolve(root, name)));
+	const previous = paths.map((name) => fs.readFileSync(path.resolve(root, name)));
 	const token = await getToken();
 	const changes: { index: number; text: string }[] = [];
 	for (const [index, config] of configs.entries()) {
@@ -359,7 +382,11 @@ export async function fetchCsvFiles(
 		if (!values.length) continue;
 		const { startColumn, endColumn } = config.range ?? {};
 		const before = previous[index].toString("utf8");
-		const text = fetchedCsv(before, values, endColumn && startColumn ? endColumn - startColumn + 1 : undefined);
+		const text = fetchedCsv(
+			before,
+			values,
+			endColumn && startColumn ? endColumn - startColumn + 1 : undefined,
+		);
 		if (text !== before) changes.push({ index, text });
 	}
 	checkTargets();
@@ -370,14 +397,27 @@ export async function fetchCsvFiles(
 	for (const { index, text } of changes) fs.writeFileSync(path.resolve(root, paths[index]), text);
 	beforeCommit?.();
 	if (shouldCommit && changes.length)
-		git("commit", "--only", "-m", "chore: update csv files", "--", ...changes.map(({ index }) => paths[index]));
+		git(
+			"commit",
+			"--only",
+			"-m",
+			"chore: update csv files",
+			"--",
+			...changes.map(({ index }) => paths[index]),
+		);
 }
 
 // スクリプトが直接実行された場合のみmain関数を実行
 if (import.meta.main) {
 	try {
-		await fetchCsvFiles(process.cwd(), sheetConfigs, process.argv.includes("--commit"),
-			getSheetsAccessToken, fetchSheetData, () => console.log(csvDiffReport()));
+		await fetchCsvFiles(
+			process.cwd(),
+			sheetConfigs,
+			process.argv.includes("--commit"),
+			getSheetsAccessToken,
+			fetchSheetData,
+			() => console.log(csvDiffReport()),
+		);
 	} catch (error) {
 		logError("CSV取得を中断しました:", error);
 		process.exitCode = 1;

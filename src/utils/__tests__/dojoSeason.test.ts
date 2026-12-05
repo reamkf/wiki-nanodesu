@@ -1,5 +1,9 @@
 import { describe, test, expect } from "bun:test";
-import { calculateSeasonCount, getDojoSeasonPageNames, getLionDojoSeasonPageNames } from "../dojoSeason";
+import {
+	calculateSeasonCount,
+	getDojoSeasonPageNames,
+	getLionDojoSeasonPageNames,
+} from "../dojoSeason";
 
 describe("calculateSeasonCount", () => {
 	test("2020-08-01のカウントが正しい", () => {
