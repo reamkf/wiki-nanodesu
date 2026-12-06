@@ -1,0 +1,69 @@
+import { expect, test } from "@playwright/test";
+
+test("単価ランキングの途中で別のアイテムに切り替えても結果が表示される", async ({ page }) => {
+	await page.goto("./paid-packs");
+	const ranking = page.locator("section:has(#heading-paid-packs-ranking)");
+	await ranking.getByRole("button", { name: "次のページ" }).first().click();
+	await expect(ranking.getByText(/^2 \/ /).first()).toBeVisible();
+	const item = ranking.getByRole("combobox", { name: "アイテムを検索・選択" });
+	await item.click();
+	await expect(page.getByRole("option", { name: /輝きの結晶/ })).toBeVisible();
+	await item.fill("るびー");
+	await page.getByRole("option", { name: /ルビーチケット/ }).click();
+	await expect(ranking.locator("tbody tr").first()).toContainText("ルビーチケット");
+});
+
+test("候補がないときもランキングを維持し、再検索してキーボードで選択できる", async ({ page }) => {
+	await page.goto("./paid-packs");
+	const ranking = page.locator("section:has(#heading-paid-packs-ranking)");
+	const item = ranking.getByRole("combobox", { name: "アイテムを検索・選択" });
+	const first = ranking.locator("tbody tr").first();
+	const before = await first.innerText();
+	await item.focus();
+	await expect(page.getByRole("listbox", { name: "アイテムを検索・選択" })).toBeVisible();
+	await item.fill("該当なし");
+	await expect(page.getByText("該当するアイテムはありません")).toBeVisible();
+	expect(await first.innerText()).toBe(before);
+	await item.fill("ラムネｓｓｒ");
+	await item.press("ArrowDown");
+	await item.press("Enter");
+	await expect(item).toHaveValue("虹色のアニマルラムネSSR");
+	await expect.poll(() => first.innerText()).not.toBe(before);
+});
+
+test("開いたまま日本時間の午前0時を過ぎると販売日の相対表示が変わる", async ({ page }) => {
+	await page.clock.install({ time: new Date("2026-12-19T23:55:00+09:00") });
+	await page.goto("./paid-packs");
+	const latest = page.locator("section:has(#heading-paid-packs-forecast) tbody tr:first-child td:nth-child(3)");
+	await expect(latest).toContainText("（");
+	const before = await latest.innerText();
+	await page.clock.fastForward("05:00");
+	await expect(latest).not.toHaveText(before);
+});
+
+test("フォトの初販売までを列と表全体から0日で検索できる", async ({ page }) => {
+	await page.goto("./paid-packs");
+	const photos = page.locator("section:has(#heading-paid-packs-photos)");
+	const days = photos.locator("tbody td:nth-child(5)");
+	const column = photos.getByLabel("初販売まで列を検索");
+	await column.fill("0日");
+	await expect(days.first()).toHaveText("0日");
+	expect((await days.allTextContents()).every(text => text === "0日")).toBe(true);
+	const photo = await photos.locator("tbody tr:first-child td:nth-child(2)").innerText();
+	await column.clear();
+	await photos.getByLabel("表全体を検索").fill("0日");
+	await expect(photos.getByRole("cell", { name: photo, exact: true })).toBeVisible();
+});
+
+test("見出しと検索欄から販売実績を識別でき、輝石の一覧をキーボードでスクロールできる", async ({ page }) => {
+	await page.goto("./paid-packs");
+	const history = page.locator("section:has(#heading-paid-packs-photos)");
+	await expect(history.getByRole("heading", { name: "フォトのパック販売実績" })).toBeVisible();
+	await expect(history.getByLabel("初販売まで列を検索")).toBeAttached();
+	const packs = page.locator("section:has(#heading-paid-packs)");
+	await packs.getByLabel("パック名列を検索").fill("水着対象フレンズ育成パック");
+	const targets = packs.getByRole("region", { name: /輝石.*交換券/ }).first();
+	await targets.focus();
+	await targets.press("End");
+	await expect.poll(() => targets.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});

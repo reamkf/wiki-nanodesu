@@ -64,6 +64,10 @@ export async function Sidebar() {
 			href: "/event-list",
 			text: "イベント一覧",
 		},
+		{
+			href: "/paid-packs",
+			text: "課金パック一覧",
+		},
 	];
 
 	const dojoSeasonPages = getDojoSeasonPageNames(getCurrentSeasonCount());

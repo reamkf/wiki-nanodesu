@@ -83,14 +83,15 @@ const DEFAULT_PAGE_SIZE = 100;
 const MIN_PAGE_SIZE = Math.min(...PAGE_SIZE_OPTIONS);
 
 interface PaginationButtonProps {
+	label: string;
 	onClick: () => void;
 	disabled: boolean;
 	icon: React.ReactNode;
 }
 
-function PaginationButton({ onClick, disabled, icon }: PaginationButtonProps) {
+function PaginationButton({ label, onClick, disabled, icon }: PaginationButtonProps) {
 	return (
-		<IconButton size="small" onClick={onClick} disabled={disabled}>
+		<IconButton aria-label={label} size="small" onClick={onClick} disabled={disabled}>
 			{icon}
 		</IconButton>
 	);
@@ -142,11 +143,13 @@ function PaginationControls<TData extends RowData>({ table }: PaginationControls
 				<div className="flex items-center gap-2">
 					<div className="flex items-center gap-0">
 						<PaginationButton
+							label="最初のページ"
 							onClick={() => table.setPageIndex(0)}
 							disabled={!table.getCanPreviousPage()}
 							icon={<FirstPage />}
 						/>
 						<PaginationButton
+							label="前のページ"
 							onClick={() => table.previousPage()}
 							disabled={!table.getCanPreviousPage()}
 							icon={<NavigateBefore />}
@@ -155,11 +158,13 @@ function PaginationControls<TData extends RowData>({ table }: PaginationControls
 							{table.state.pagination.pageIndex + 1} / {table.getPageCount()}
 						</span>
 						<PaginationButton
+							label="次のページ"
 							onClick={() => table.nextPage()}
 							disabled={!table.getCanNextPage()}
 							icon={<NavigateNext />}
 						/>
 						<PaginationButton
+							label="最後のページ"
 							onClick={() => table.setPageIndex(table.getPageCount() - 1)}
 							disabled={!table.getCanNextPage()}
 							icon={<LastPage />}
@@ -464,7 +469,7 @@ export function Table<TData extends RowData>({
 												<input
 													className="w-full p-1.5 text-sm border rounded-sm font-normal bg-white focus:outline-hidden focus:ring-2 focus:ring-sky-500"
 													type="text"
-													aria-label={`${header.column.id}列を検索`}
+													aria-label={`${typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : header.column.id}列を検索`}
 													value={getFilterText(
 														header.column.getFilterValue(),
 													)}
