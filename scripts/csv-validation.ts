@@ -4,9 +4,15 @@ import { fileURLToPath } from "node:url";
 import { parseCsv } from "./csv-rows";
 import rules from "./csv-validation-rules.json";
 
-type Rule = { strict: boolean; values?: string[]; source?: string };
+type Rule = { strict: boolean; values?: string[]; source?: string; format?: "activation-rate" };
 export type Violation = { row: number; column: string; value: string; strict: boolean };
 const csvDirectory = join(dirname(fileURLToPath(import.meta.url)), "..", "csv");
+
+const percent = String.raw`(?:100|[1-9]?\d)%`;
+const probability = String.raw`(?:\(表記なし\))?(?:超高|高|中|低)確率(?:\(${percent}\))?`;
+const activationRate = new RegExp(
+	`^(?:-|(?:確定付与|${percent}|(?:${percent}/)?${probability})(?:~~たいき発動率${percent})?)$`,
+);
 
 export function validateCsv(
 	file: string,
@@ -27,12 +33,30 @@ export function validateCsv(
 					["フォトデータ", "フォト名"],
 				]) {
 			const data = parseCsv(readFileSync(join(csvDirectory, `${filename}.csv`), "utf8"));
-			const index = data[0].indexOf(header);
-			if (index < 0) throw new Error(`${filename}: ${header}列がありません。`);
-			for (const row of data.slice(1)) if (row[index]) values.add(row[index]);
+			function column(label: string) {
+				const index = data[0].indexOf(label);
+				if (index < 0) throw new Error(`${filename}: ${label}列がありません。`);
+				return index;
+			}
+			const index = column(header);
+			const animalPhotos = name === "friends-and-photos" && filename === "フレンズデータ";
+			const friend = animalPhotos ? column("フレンズ名") : -1;
+			const attribute = animalPhotos ? column("動物フォト属性") : -1;
+			for (let i = 1; i < data.length; i++) {
+				const row = data[i];
+				if (row[index]) values.add(row[index]);
+				if (animalPhotos && row[attribute] && row[friend]) {
+					values.add(`${row[friend]}(フォト)`);
+				}
+			}
 		}
 		sources.set(name, values);
 		return values;
+	}
+	function validator(rule: Rule) {
+		if (rule.format === "activation-rate") return (value: string) => activationRate.test(value);
+		const allowed = rule.values ? new Set(rule.values) : source(rule.source!);
+		return (value: string) => allowed.has(value);
 	}
 	const checks = Object.entries(columns).map(([column, rule]) => {
 		const index = rows[0].indexOf(column);
@@ -42,15 +66,24 @@ export function validateCsv(
 			column,
 			index,
 			strict: rule.strict,
-			allowed: rule.values ? new Set(rule.values) : source(rule.source!),
+			accepts: validator(rule),
 		};
 	});
 	const violations: Violation[] = [];
+	const effectIndex =
+		basename(file, ".csv") === "スキル別フレンズ一覧" ? rows[0].indexOf("効果種別") : -1;
 	for (let i = 1; i < rows.length; i++) {
+		const changed = selected?.get(i + 1);
 		for (const check of checks) {
-			if (selected && !selected.get(i + 1)?.has(check.column)) continue;
 			const value = rows[i][check.index];
-			if (value && !check.allowed.has(value))
+			const noTarget = effectIndex >= 0 && check.column === "対象" && value === "-";
+			if (selected && !changed?.has(check.column) && !(noTarget && changed?.has("効果種別")))
+				continue;
+			if (noTarget) {
+				const effect = rows[i][effectIndex];
+				if (effect === "おかわり増加" || effect === "おかわり最大値増加") continue;
+			}
+			if (value && !check.accepts(value))
 				violations.push({ row: i + 1, column: check.column, value, strict: check.strict });
 		}
 	}

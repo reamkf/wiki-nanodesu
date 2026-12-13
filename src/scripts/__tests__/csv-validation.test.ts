@@ -37,3 +37,59 @@ test("変更対象だけを検証し、参照先CSVのIDを照合する", () => 
 		strict: true,
 	});
 });
+
+test("動物フォトは二つ名を含まないフレンズ名で照合する", () => {
+	const photo = "アフリカオオコノハズク(フォト)";
+	const unknown = "存在しないID(フォト)";
+	const variant = `【天才博士が通りますよ】${photo}`;
+	const rows = [headers, [photo], [unknown], [variant]];
+	expect(validateCsv("状態異常スキル一覧.csv", rows)).toEqual([
+		{ row: 3, column: headers[0], value: unknown, strict: true },
+		{ row: 4, column: headers[0], value: variant, strict: true },
+	]);
+	const friendsOnly = ["フレンズID", "わざ種別", ...headers.slice(3)];
+	expect(validateCsv("スキル別フレンズ一覧.csv", [friendsOnly, [photo]])).toEqual([
+		{ row: 2, column: "フレンズID", value: photo, strict: true },
+	]);
+});
+
+test("おかわり増加とおかわり最大値増加だけ対象のハイフンを許容する", () => {
+	const file = "スキル別フレンズ一覧.csv";
+	const rows = [
+		["フレンズID", "わざ種別", ...headers.slice(3)],
+		["オセロット", "", "おかわり増加", "", "-"],
+		["麒麟", "", "おかわり最大値増加", "", "-"],
+		["麒麟", "", "与ダメージ増加", "", "-"],
+	];
+	const errors = [{ row: 4, column: "対象", value: "-", strict: true }];
+	expect(validateCsv(file, rows)).toEqual(errors);
+	expect(validateCsv(file, rows, new Map([[4, new Set(["効果種別"])]]))).toEqual(errors);
+});
+
+test("発動率は効果とたいきの確率をそれぞれ検証する", () => {
+	const valid = [
+		"確定付与",
+		"10%",
+		"50%/高確率",
+		"中確率(35%)~~たいき発動率87%",
+		"(表記なし)超高確率~~たいき発動率100%",
+	];
+	const invalid = [
+		"101%",
+		"低確率(120%)~~たいき発動率80%",
+		"高確率~~たいき発動率101%",
+		"中確率~~たいき発動率70",
+		"~~たいき発動率100%",
+		"高確率~~たいき発動率50%~~たいき発動率60%",
+	];
+	for (const file of ["状態異常スキル一覧.csv", "スキル別フレンズ一覧.csv"]) {
+		const columns =
+			file === "状態異常スキル一覧.csv"
+				? headers
+				: ["フレンズID", "わざ種別", ...headers.slice(3)];
+		const rows = [...valid, ...invalid].map((rate) =>
+			columns.map((column) => (column === "発動率" ? rate : "")),
+		);
+		expect(validateCsv(file, [columns, ...rows]).map((v) => v.value)).toEqual(invalid);
+	}
+});
