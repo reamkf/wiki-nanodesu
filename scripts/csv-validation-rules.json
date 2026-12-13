@@ -113,6 +113,7 @@
 		},
 		"条件": {
 			"strict": false,
+			"format": "skill-condition",
 			"values": [
 				"フレンドリー属性の味方",
 				"ファニー属性の味方",
@@ -257,6 +258,7 @@
 		},
 		"条件": {
 			"strict": false,
+			"format": "skill-condition",
 			"values": [
 				"フレンドリー属性の味方",
 				"ファニー属性の味方",

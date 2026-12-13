@@ -66,6 +66,44 @@ test("おかわり増加とおかわり最大値増加だけ対象のハイフ�
 	expect(validateCsv(file, rows, new Map([[4, new Set(["効果種別"])]]))).toEqual(errors);
 });
 
+test("スキルの条件は区切りごとに検証し、条件なしの記号は単独でのみ許容する", () => {
+	const valid = [
+		"-",
+		"たいりょく40%以下",
+		"自身のたいりょく100%",
+		"自身のたいりょくが30%以下になったとき",
+		"自身のたいりょくが50%以上~~マイペース属性の味方",
+		"フレンドリー属性の味方~~自身のたいりょく50%以下",
+		"地形が寒冷地~~バトル開始時",
+		"地形が寒冷地かみずべ",
+	];
+	const invalid = [
+		"自身のたいりょく101%以下",
+		"たいりょく40以下",
+		"地形が不明~~バトル開始時",
+		"バトル開始時~~未登録",
+		"バトル開始時~~",
+		"-~~たいりょく50%以上",
+	];
+	for (const file of ["状態異常スキル一覧.csv", "スキル別フレンズ一覧.csv"]) {
+		const columns =
+			file === "状態異常スキル一覧.csv"
+				? headers
+				: ["フレンズID", "わざ種別", ...headers.slice(3)];
+		const rows = [...valid, ...invalid].map((value) =>
+			columns.map((column) => (column === "条件" ? value : "")),
+		);
+		expect(validateCsv(file, [columns, ...rows])).toEqual(
+			invalid.map((value, i) => ({
+				row: valid.length + i + 2,
+				column: "条件",
+				value,
+				strict: false,
+			})),
+		);
+	}
+});
+
 test("発動率は効果とたいきの確率をそれぞれ検証する", () => {
 	const valid = [
 		"確定付与",

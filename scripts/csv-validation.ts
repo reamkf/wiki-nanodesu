@@ -4,7 +4,12 @@ import { fileURLToPath } from "node:url";
 import { parseCsv } from "./csv-rows";
 import rules from "./csv-validation-rules.json";
 
-type Rule = { strict: boolean; values?: string[]; source?: string; format?: "activation-rate" };
+type Rule = {
+	strict: boolean;
+	values?: string[];
+	source?: string;
+	format?: "activation-rate" | "skill-condition";
+};
 export type Violation = { row: number; column: string; value: string; strict: boolean };
 const csvDirectory = join(dirname(fileURLToPath(import.meta.url)), "..", "csv");
 
@@ -13,6 +18,11 @@ const probability = String.raw`(?:\(表記なし\))?(?:超高|高|中|低)確率
 const activationRate = new RegExp(
 	`^(?:-|(?:確定付与|${percent}|(?:${percent}/)?${probability})(?:~~たいき発動率${percent})?)$`,
 );
+const healthCondition = new RegExp(
+	`^(?:自身の)?たいりょくが?${percent}(?:以上|以下)?(?:のとき|になったとき)?$`,
+);
+const terrain = "(?:サバンナ|ジャングル|さばく|みずべ|どうくつ|寒冷地|やま|まち)";
+const terrainCondition = new RegExp(`^地形が${terrain}(?:か${terrain})*$`);
 
 export function validateCsv(
 	file: string,
@@ -56,6 +66,12 @@ export function validateCsv(
 	function validator(rule: Rule) {
 		if (rule.format === "activation-rate") return (value: string) => activationRate.test(value);
 		const allowed = rule.values ? new Set(rule.values) : source(rule.source!);
+		if (rule.format === "skill-condition") {
+			const acceptsPart = (part: string) =>
+				allowed.has(part) || healthCondition.test(part) || terrainCondition.test(part);
+			return (value: string) =>
+				value === "-" || (value.includes("~~") ? value.split("~~").every(acceptsPart) : acceptsPart(value));
+		}
 		return (value: string) => allowed.has(value);
 	}
 	const checks = Object.entries(columns).map(([column, rule]) => {
