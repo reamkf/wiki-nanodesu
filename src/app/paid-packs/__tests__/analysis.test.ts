@@ -16,6 +16,17 @@ test("同じ告知でも該当する交換券を含むパックにだけ交換�
 	expect(result.map(p => p.exchanges.map(e => e.交換対象))).toEqual([[], ["雨"]]);
 });
 
+test("販売期間が空欄のパックは告知日で販売履歴に載せる", () => {
+	const rows = joinExchanges([{
+		...pack, slug: "a", 販売期間: null, お知らせタイトル: "販売", お知らせ日: "2025年3月6日",
+		付属アイテム: "しょうたい券×1",
+	}], [{ slug: "a", 交換券: "しょうたい券", 交換対象: "カバ" }]);
+	const history = saleHistory(rows, {
+		カバ: { page: "カバ", icon: "", kind: "フレンズ", rarity: 4, release: "2019/09/24" },
+	});
+	expect(history.get("フレンズ")?.[0].sales[0]).toMatchObject({ date: "2025/03/06", announcement: true });
+});
+
 test("販売開始日が実装より早いときは実装日以降の告知だけを直接付属フォトの履歴に含める", () => {
 	const sale = {
 		...pack, 販売期間: "2024年3月1日", 付属アイテム: "晴れ×1", exchanges: [],

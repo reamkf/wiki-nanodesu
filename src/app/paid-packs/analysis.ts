@@ -1,6 +1,10 @@
 import type { Exchange, PackRow } from "./page.client";
 
-export type PackSource = PackRow & { slug: string | null; お知らせタイトル: string | null };
+export type PackSource = Omit<PackRow, "販売期間"> & {
+	販売期間: string | null;
+	slug: string | null;
+	お知らせタイトル: string | null;
+};
 export type ExchangeSource = Exchange & { slug: string };
 
 export function joinExchanges(rows: PackSource[], exchanges: ExchangeSource[]) {
@@ -10,6 +14,7 @@ export function joinExchanges(rows: PackSource[], exchanges: ExchangeSource[]) {
 		const items = candidates && pack.付属アイテム.split("\n").map(item => item.split(/[×ｘ]/)[0].trim());
 		return {
 			...pack,
+			販売期間: pack.販売期間 ?? "",
 			exchanges: candidates?.filter(({ 交換券 }) => items?.includes(交換券))
 				.map(({ 交換券, 交換対象 }) => ({ 交換券, 交換対象 })) ?? [],
 		};
