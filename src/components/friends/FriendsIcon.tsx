@@ -2,7 +2,7 @@ import { SeesaaWikiImage } from "@/components/seesaawiki/SeesaaWikiImage";
 import { FriendsDataRow } from "@/types/friends";
 
 interface FriendsIconProps {
-	friendsData: FriendsDataRow;
+	friendsData: Pick<FriendsDataRow, "iconUrl" | "name">;
 	size: number;
 }
 

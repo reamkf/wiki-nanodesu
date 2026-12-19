@@ -21,18 +21,32 @@ function hasNanairoSkill(friend: FriendsDataRow): boolean {
 	return effect !== "" && effect !== "未実装";
 }
 
+function nanairoRow(friend: FriendsDataRow) {
+	return {
+		id: friend.id,
+		name: friend.name,
+		secondName: friend.secondName,
+		iconUrl: friend.iconUrl,
+		attribute: friend.attribute,
+		rarity: friend.rarity,
+		nanairoSkillEffect: friend.nanairoSkillEffect,
+		implementDate: friend.implementDate,
+		implementType: friend.implementType,
+	};
+}
+
 function sortByListIndex(data: FriendsDataRow[]): FriendsDataRow[] {
 	return [...data].sort((a, b) => a.listIndex - b.listIndex);
 }
 
 export default async function NanairoSkillsPage() {
 	const friendsData = sortByListIndex(await getFriendsData());
-	const implementedFriends = friendsData.filter(hasNanairoSkill);
+	const implementedFriends = friendsData.filter(hasNanairoSkill).map(nanairoRow);
 	const unimplementedFriends = friendsData.filter(
 		(friend) =>
 			!hasNanairoSkill(friend) &&
 			(friend.rarity === 4 || friend.implementType === "ゲスト専用"),
-	);
+	).map(nanairoRow);
 
 	return (
 		<div className="min-h-screen">

@@ -2,6 +2,7 @@ import { BasicStatus } from "@/types/friendsOrPhoto";
 import { FriendsDataRow, MegumiPattern, megumiRaiseStatus } from "@/types/friends";
 import { FriendsStatusListItem } from "@/types/friends";
 import { getFriendsData } from "@/data/friendsData";
+import { friendSummary } from "@/data/friendSummary";
 import { calcKemosute } from "../status";
 import { toPercent } from "../common";
 
@@ -284,6 +285,7 @@ export async function getFriendsStatusList(): Promise<FriendsStatusListItemWithD
 	let index = 0;
 
 	for (const friend of friendsData) {
+		const friendsDataRow = friendSummary(friend);
 		// 各ステータスタイプのデータを生成
 		const statusTypes = [
 			{
@@ -357,7 +359,7 @@ export async function getFriendsStatusList(): Promise<FriendsStatusListItemWithD
 			);
 
 			result.push({
-				friendsDataRow: friend,
+				friendsDataRow,
 				level: statusType.level,
 				rank: statusType.rank,
 				yasei: statusType.yasei,

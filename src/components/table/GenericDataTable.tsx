@@ -4,7 +4,7 @@ import React from "react";
 import { parseSeesaaWikiNewLine } from "@/utils/seesaawiki/parser";
 import { SeesaaWikiImage } from "@/components/seesaawiki/SeesaaWikiImage";
 import { FriendsNameLink } from "@/components/friends/FriendsNameLink";
-import { FriendsDataRow } from "@/types/friends";
+import { FriendSummary } from "@/types/friends";
 import { PhotoDataRow } from "@/types/photo";
 import PhotoIcon from "@/components/photo/PhotoIcon";
 import { PhotoNameLink } from "@/components/photo/PhotoNameLink";
@@ -13,7 +13,7 @@ import { FriendsOrPhotoSkillType } from "@/types/abnormalStatus";
 // 共通型定義
 export interface WithFriendOrPhoto {
 	isPhoto?: boolean;
-	friendsDataRow?: FriendsDataRow;
+	friendsDataRow?: FriendSummary;
 	photoDataRow?: PhotoDataRow;
 	friendsId?: string;
 	friendsIdOrPhotoName?: string;

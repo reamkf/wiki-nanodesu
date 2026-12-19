@@ -125,8 +125,13 @@ export interface FriendsDataRow {
 	wildPhotoTraitChanged: string;
 }
 
+export type FriendSummary = Pick<
+	FriendsDataRow,
+	"id" | "name" | "secondName" | "iconUrl" | "attribute" | "listIndex" | "miracleRequiredMp"
+>;
+
 export interface FriendsStatusListItem {
-	friendsDataRow: FriendsDataRow;
+	friendsDataRow: FriendSummary;
 	level: number;
 	rank: number;
 	yasei: 4 | 5;

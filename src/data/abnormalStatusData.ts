@@ -6,6 +6,7 @@ import {
 	AbnormalStatusType,
 } from "@/types/abnormalStatus";
 import { getFriendsDataMap } from "@/data/friendsData";
+import { friendSummary } from "./friendSummary";
 import { getPhotoDataMap } from "@/data/photoData";
 import { readCsv } from "../utils/readCsv";
 
@@ -158,7 +159,7 @@ export async function getAbnormalStatusWithFriendsAndPhotos(): Promise<AbnormalS
 					status.abnormalStatus,
 					friendsDataRow?.miracleRequiredMp || null,
 				),
-				friendsDataRow,
+				friendsDataRow: friendsDataRow && friendSummary(friendsDataRow),
 				photoDataRow,
 				isPhoto: isPhoto,
 			};

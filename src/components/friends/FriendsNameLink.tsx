@@ -4,7 +4,7 @@ import { getWikiNanodaPageUrl } from "@/utils/wikiNanodaUrl";
 import { memo } from "react";
 
 interface FriendsNameLinkProps {
-	friend: FriendsDataRow;
+	friend: Pick<FriendsDataRow, "id" | "name" | "secondName">;
 }
 
 export const FriendsNameLink = memo(function FriendsNameLink({ friend }: FriendsNameLinkProps) {

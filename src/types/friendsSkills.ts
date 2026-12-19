@@ -82,9 +82,9 @@ export type RawSkillCSV = {
 	[key in (typeof RAW_SKILL_CSV_HEADERS)[number]]: string | number | null;
 };
 
-import { FriendsDataRow } from "@/types/friends";
+import { FriendSummary } from "@/types/friends";
 
 // スキルとフレンズデータを含む結合型
 export type SkillWithFriend = SkillEffect & {
-	friendsDataRow: FriendsDataRow;
+	friendsDataRow: FriendSummary;
 };

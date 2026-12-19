@@ -44,12 +44,12 @@ export type RawAbnormalStatusCSV = {
 	[key in (typeof RAW_ABNORMAL_STATUS_CSV_HEADERS)[number]]: string | number | null;
 };
 
-import { FriendsDataRow } from "@/types/friends";
+import { FriendSummary } from "@/types/friends";
 import { PhotoDataRow } from "@/types/photo";
 
 // 状態異常とフレンズデータを含む結合型
 export type AbnormalStatusWithFriend = AbnormalStatusEffect & {
-	friendsDataRow?: FriendsDataRow;
+	friendsDataRow?: FriendSummary;
 	photoDataRow?: PhotoDataRow;
 	isPhoto: boolean;
 };

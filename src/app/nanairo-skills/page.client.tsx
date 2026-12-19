@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { FriendsAttribute, FriendsDataRow } from "@/types/friends";
+import { FriendsAttribute, type FriendsDataRow } from "@/types/friends";
 import { FriendsAttributeIconAndName } from "@/components/friends/FriendsAttributeIconAndName";
 import FriendsIcon from "@/components/friends/FriendsIcon";
 import { FriendsNameLink } from "@/components/friends/FriendsNameLink";
@@ -10,15 +10,28 @@ import { TextCell } from "@/components/table/GenericDataTable";
 import { createCustomFilterFn } from "@/utils/tableFilters";
 import { isFriendsAttribute, sortAttribute } from "@/utils/friends/friends";
 
+type NanairoRow = Pick<
+	FriendsDataRow,
+	| "id"
+	| "name"
+	| "secondName"
+	| "iconUrl"
+	| "attribute"
+	| "rarity"
+	| "nanairoSkillEffect"
+	| "implementDate"
+	| "implementType"
+>;
+
 function getFriendsAttribute(value: unknown): FriendsAttribute {
 	return isFriendsAttribute(value) ? value : FriendsAttribute.none;
 }
 
-function getRarityText(friend: FriendsDataRow): string {
+function getRarityText(friend: NanairoRow): string {
 	return friend.rarity > 0 ? `☆${friend.rarity}` : "";
 }
 
-function getSearchableText(friend: FriendsDataRow, columnId: string): string {
+function getSearchableText(friend: NanairoRow, columnId: string): string {
 	switch (columnId) {
 		case "rarity":
 			return getRarityText(friend);
@@ -37,7 +50,7 @@ function getSearchableText(friend: FriendsDataRow, columnId: string): string {
 	}
 }
 
-function FriendCell({ friend }: { friend: FriendsDataRow }) {
+function FriendCell({ friend }: { friend: NanairoRow }) {
 	return (
 		<div className="flex items-center gap-2">
 			<FriendsIcon friendsData={friend} size={45} />
@@ -51,17 +64,17 @@ export default function NanairoTable({
 	tableId,
 	showEffect,
 }: {
-	data: FriendsDataRow[];
+	data: NanairoRow[];
 	tableId: string;
 	showEffect: boolean;
 }) {
 	const customFilterFn = useMemo(
-		() => createCustomFilterFn<FriendsDataRow>(getSearchableText),
+		() => createCustomFilterFn<NanairoRow>(getSearchableText),
 		[],
 	);
 
-	const columns = useMemo<WikiTableColumnDef<FriendsDataRow>[]>(() => {
-		const baseColumns: WikiTableColumnDef<FriendsDataRow>[] = [
+	const columns = useMemo<WikiTableColumnDef<NanairoRow>[]>(() => {
+		const baseColumns: WikiTableColumnDef<NanairoRow>[] = [
 			{
 				accessorFn: (row) => row.rarity,
 				id: "rarity",

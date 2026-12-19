@@ -156,8 +156,7 @@ export default function ClientPage({ photoDamageData, photoDataRecord }: ClientP
 	const damageDataWithPhoto = useMemo(() => {
 		return photoDamageData
 			.map((damage) => {
-				const relatedPhoto =
-					photoDataRecord[damage.photoId] || photoDataRecord[damage.photoId + "(フォト)"];
+				const relatedPhoto = photoDataRecord[damage.photoId];
 
 				const calculatePower = (attackValue: number, pocketLv: number) => {
 					if (!relatedPhoto) return 0;

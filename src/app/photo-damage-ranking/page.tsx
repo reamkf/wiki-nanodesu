@@ -1,5 +1,6 @@
 import { generateMetadata } from "../metadata";
 import { getPhotoDataMap } from "@/data/photoData";
+import type { PhotoDataRow } from "@/types/photo";
 import { getPhotoDamageData } from "@/data/photoDamageData";
 import ClientPage from "./page.client";
 import { PageTitle } from "@/components/PageTitle";
@@ -17,7 +18,11 @@ export default async function PhotoDamageRankingPage() {
 		getPhotoDataMap(),
 	]);
 
-	const photoDataRecord = Object.fromEntries(photoDataMap);
+	const photoDataRecord: Record<string, PhotoDataRow> = {};
+	for (const { photoId } of photoDamageData) {
+		const photo = photoDataMap.get(photoId) ?? photoDataMap.get(`${photoId}(フォト)`);
+		if (photo) photoDataRecord[photoId] = photo;
+	}
 
 	return (
 		<div className="min-h-screen">

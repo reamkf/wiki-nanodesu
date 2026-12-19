@@ -5,6 +5,7 @@ import {
 	SkillWithFriend,
 } from "@/types/friendsSkills";
 import { getFriendsDataMap } from "@/data/friendsData";
+import { friendSummary } from "./friendSummary";
 import { readCsv } from "../utils/readCsv";
 
 // キャッシュ用の変数
@@ -122,7 +123,7 @@ export async function getSkillsWithFriendsData(): Promise<SkillWithFriend[]> {
 						skill.effectType,
 						friendsDataRow.miracleRequiredMp,
 					),
-					friendsDataRow,
+					friendsDataRow: friendSummary(friendsDataRow),
 				};
 			})
 			.filter((item): item is SkillWithFriend => item.friendsDataRow !== undefined);
