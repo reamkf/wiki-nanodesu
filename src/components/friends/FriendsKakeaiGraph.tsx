@@ -2,20 +2,13 @@
 
 import React, { useRef, useEffect } from "react";
 import { select } from "d3-selection";
-import {
-	forceSimulation,
-	forceLink,
-	forceManyBody,
-	forceCenter,
-	forceCollide,
-	forceX,
-	forceY,
-} from "d3-force";
+import { kakeaiSimulation } from "@/utils/friends/kakeaiSimulation";
+import type { Simulation } from "d3-force";
 import { zoom as d3Zoom } from "d3-zoom";
 import { drag as d3Drag } from "d3-drag";
 import { color as d3Color } from "d3-color";
 import type { D3DragEvent } from "d3-drag";
-import { FriendNode, FriendLink, GraphData } from "@/types/friends-kakeai-graph";
+import type { FriendNode, GraphData } from "@/types/friends-kakeai-graph";
 
 // グループ色の配列
 const GROUP_COLORS = [
@@ -56,7 +49,7 @@ const generateRoundedRectPoints = (nodes: FriendNode[]): RoundedRect => {
 	let maxY = -Infinity;
 
 	nodes.forEach((node) => {
-		if (node.x && node.y) {
+		if (node.x !== undefined && node.y !== undefined) {
 			minX = Math.min(minX, node.x);
 			minY = Math.min(minY, node.y);
 			maxX = Math.max(maxX, node.x);
@@ -155,7 +148,7 @@ const FriendsGraph: React.FC<FriendsGraphProps> = ({ data, onSelectFriend }) => 
 
 		// 初期ズーム設定（少し引いた状態で表示）
 		svg.call(zoom)
-			.call(zoom.translateTo, width / 2, height / 2)
+			.call(zoom.translateTo, 0, 0)
 			.call(zoom.scaleTo, 0.8); // 初期ズームレベルを0.8に設定
 
 		// ノードとリンクのデータを複製して使用
@@ -181,75 +174,7 @@ const FriendsGraph: React.FC<FriendsGraphProps> = ({ data, onSelectFriend }) => 
 
 		const hulls = g.append("g").attr("class", "hulls");
 
-		// シミュレーション設定
-		const simulation = forceSimulation<FriendNode>(nodes)
-			.force(
-				"link",
-				forceLink<FriendNode, FriendLink>(links)
-					.id((d) => d.id)
-					.distance(100),
-			)
-			.force("charge", forceManyBody().strength(-1000))
-			.force("center", forceCenter(width / 2, height / 2))
-			.force("collision", forceCollide().radius(25))
-			.force("x", forceX().strength(0.1))
-			.force("y", forceY().strength(0.1));
-
-		// 各ノードのグループをSetに変換
-		const nodeGroupSets = new Map<string, Set<number>>();
-		for (const node of nodes) {
-			if (node.groups) {
-				nodeGroupSets.set(node.id, new Set(node.groups));
-			}
-		}
-
-		// グループごとのノード集合を強化するカスタムフォース
-		const nodesLen = nodes.length;
-		const groupForce = () => {
-			for (let i = 0; i < nodesLen; i++) {
-				const nodeI = nodes[i];
-				if (!nodeI.x || !nodeI.y) continue;
-				const groupI = nodeI.group || 0;
-				const groupSetI = nodeGroupSets.get(nodeI.id);
-
-				for (let j = i + 1; j < nodesLen; j++) {
-					const nodeJ = nodes[j];
-					if (!nodeJ.x || !nodeJ.y) continue;
-					const groupJ = nodeJ.group || 0;
-
-					// 共通のグループを持つか確認
-					let hasCommonGroup = false;
-					if (groupSetI) {
-						const groupSetJ = nodeGroupSets.get(nodeJ.id);
-						if (groupSetJ) {
-							for (const g of groupSetI) {
-								if (groupSetJ.has(g)) {
-									hasCommonGroup = true;
-									break;
-								}
-							}
-						}
-					}
-
-					if (groupI !== groupJ && !hasCommonGroup) continue;
-
-					// 同じグループ内のノード間に引力を追加
-					const dx = nodeJ.x - nodeI.x;
-					const dy = nodeJ.y - nodeI.y;
-					if (dx === 0 && dy === 0) continue;
-
-					const dist = Math.sqrt(dx * dx + dy * dy);
-					const forceStrength = 0.05;
-					const fx = (dx / dist) * forceStrength;
-					const fy = (dy / dist) * forceStrength;
-
-					nodeI.x += fx;
-					nodeI.y += fy;
-					nodeJ.x -= fx;
-					nodeJ.y -= fy;
-				}
-			}
-		};
+		let simulation: Simulation<FriendNode, undefined> | undefined;
 
 		// リンクを描画
 		const link = g
@@ -332,65 +257,32 @@ const FriendsGraph: React.FC<FriendsGraphProps> = ({ data, onSelectFriend }) => 
 			.attr("fill", "#000")
 			.attr("font-weight", "bold");
 
-		// 凸包（グループの輪郭）を更新する関数
+		const outlines = hulls
+			.selectAll<SVGPathElement, [number, FriendNode[]]>("path")
+			.data([...allGroups].filter(([id]) => id !== 0).reverse())
+			.join("path")
+			.attr("class", ([id]) => `group-${id}`)
+			.attr("fill", ([id]) => GROUP_COLORS[id % GROUP_COLORS.length])
+			.attr("stroke", ([id]) => d3Color(GROUP_COLORS[id % GROUP_COLORS.length])?.darker().toString() ?? "#333")
+			.attr("fill-opacity", 0.4)
+			.attr("stroke-width", 2)
+			.attr("stroke-opacity", 0.7)
+			.attr("stroke-linejoin", "round")
+			.style("pointer-events", "all")
+			.style("touch-action", "none");
+
 		function updateHulls() {
-			// 既存の凸包を削除
-			hulls.selectAll("*").remove();
-
-			// すべてのグループに対して角丸長方形を描画
-			allGroups.forEach((groupNodes, groupId) => {
-				if (groupNodes.length < 1 || groupId === 0) return; // グループ0または空のグループはスキップ
-
-				const colorIndex = groupId % GROUP_COLORS.length;
-				const groupColor = GROUP_COLORS[colorIndex];
-				const darkerColor = d3Color(groupColor)?.darker().toString() || "#333";
-
-				try {
-					// グループ内のノードから長方形の座標を計算
-					const rect = generateRoundedRectPoints(groupNodes);
-
-					// 角の丸みの半径
-					const radius = 20;
-
-					// 角丸長方形のパスを作成
-					const path = [
-						`M ${rect.minX + radius} ${rect.minY}`,
-						`H ${rect.maxX - radius}`,
-						`Q ${rect.maxX} ${rect.minY} ${rect.maxX} ${rect.minY + radius}`,
-						`V ${rect.maxY - radius}`,
-						`Q ${rect.maxX} ${rect.maxY} ${rect.maxX - radius} ${rect.maxY}`,
-						`H ${rect.minX + radius}`,
-						`Q ${rect.minX} ${rect.maxY} ${rect.minX} ${rect.maxY - radius}`,
-						`V ${rect.minY + radius}`,
-						`Q ${rect.minX} ${rect.minY} ${rect.minX + radius} ${rect.minY}`,
-						"Z",
-					].join(" ");
-
-					// 角丸長方形を描画
-					hulls
-						.append("path")
-						.attr("d", path)
-						.attr("fill", groupColor)
-						.attr("fill-opacity", 0.4)
-						.attr("stroke", darkerColor)
-						.attr("stroke-width", 2)
-						.attr("stroke-opacity", 0.7)
-						.attr("stroke-linejoin", "round")
-						.attr("class", `group-${groupId}`)
-						.style("pointer-events", "all")
-						.style("touch-action", "none")
-						.lower();
-				} catch (e) {
-					console.error("角丸長方形の作成に失敗:", groupId, e);
-				}
+			outlines.attr("d", ([, members]) => {
+				const { minX, minY, maxX, maxY } = generateRoundedRectPoints(members);
+				const r = 20;
+				return `M${minX + r},${minY} H${maxX - r} Q${maxX},${minY} ${maxX},${minY + r}
+					V${maxY - r} Q${maxX},${maxY} ${maxX - r},${maxY}
+					H${minX + r} Q${minX},${maxY} ${minX},${maxY - r}
+					V${minY + r} Q${minX},${minY} ${minX + r},${minY} Z`;
 			});
 		}
 
-		// シミュレーションの更新処理
-		simulation.on("tick", () => {
-			// カスタムのグループ引力を適用
-			groupForce();
-
+		function draw() {
 			// ノードの座標を取得するヘルパー関数
 			const getNodeCoord = (nodeRef: string | FriendNode, prop: "x" | "y"): number => {
 				if (typeof nodeRef === "string") {
@@ -412,10 +304,11 @@ const FriendsGraph: React.FC<FriendsGraphProps> = ({ data, onSelectFriend }) => 
 
 			// 凸包を更新
 			updateHulls();
-		});
+		}
 
 		// ドラッグイベントハンドラー
 		function dragstarted(event: D3DragEvent<SVGGElement, FriendNode, FriendNode>) {
+			simulation ??= kakeaiSimulation(nodes, links).alpha(0).on("tick", draw);
 			if (!event.active) simulation.alphaTarget(0.3).restart();
 			event.subject.fx = event.subject.x;
 			event.subject.fy = event.subject.y;
@@ -429,22 +322,17 @@ const FriendsGraph: React.FC<FriendsGraphProps> = ({ data, onSelectFriend }) => 
 		}
 
 		function dragended(event: D3DragEvent<SVGGElement, FriendNode, FriendNode>) {
-			if (!event.active) simulation.alphaTarget(0);
+			if (!event.active) simulation?.alphaTarget(0);
 			event.subject.fx = null;
 			event.subject.fy = null;
 			const nodeElement = select(`[data-friend-id="${event.subject.id}"]`);
 			nodeElement.style("cursor", "pointer");
 		}
 
-		// 初期更新
-		updateHulls();
+		draw();
 
-		// シミュレーションの開始
-		simulation.alpha(1).restart();
-
-		// クリーンアップ
 		return () => {
-			simulation.stop();
+			simulation?.stop();
 		};
 	}, [data, onSelectFriend]);
 
