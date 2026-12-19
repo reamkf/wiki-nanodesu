@@ -57,6 +57,14 @@ test("直接入手と交換対象を販売日順に集計し、同じパック�
 	expect(result.get("フォト")?.[1]).toMatchObject({ status: "あり", sales: [] });
 });
 
+test("価格不明の販売はランキングに含めない", () => {
+	const rows = joinExchanges([null, "490円"].map((価格, index) => ({
+		...pack, パック名: `パック${index}`, 価格, slug: null, お知らせタイトル: null, お知らせ日: "",
+	})), []);
+	const ranking = rankOffers(collectOffers(rows).get("キラキラ")!);
+	expect(ranking.map(row => row.price)).toEqual([490]);
+});
+
 test("有償・無償を合算し、無料とストア限定を除いて数量÷価格の降順に同率順位を付ける", () => {
 	const offers = collectOffers([
 		{ ...pack, 販売期間: "2025年1月1日" }, pack,

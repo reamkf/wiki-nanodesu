@@ -1,7 +1,8 @@
 import type { Exchange, PackRow } from "./page.client";
 
-export type PackSource = Omit<PackRow, "販売期間"> & {
+export type PackSource = Omit<PackRow, "販売期間" | "価格"> & {
 	販売期間: string | null;
+	価格: string | null;
 	slug: string | null;
 	お知らせタイトル: string | null;
 };
@@ -15,6 +16,7 @@ export function joinExchanges(rows: PackSource[], exchanges: ExchangeSource[]) {
 		return {
 			...pack,
 			販売期間: pack.販売期間 ?? "",
+			価格: pack.価格 ?? "",
 			exchanges: candidates?.filter(({ 交換券 }) => items?.includes(交換券))
 				.map(({ 交換券, 交換対象 }) => ({ 交換券, 交換対象 })) ?? [],
 		};
