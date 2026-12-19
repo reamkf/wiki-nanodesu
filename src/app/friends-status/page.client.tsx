@@ -4,7 +4,8 @@ import { FriendsStatusListItemWithDisplayValue } from "@/utils/friends/friendsSt
 import FriendsIcon from "../../components/friends/FriendsIcon";
 import { FriendsNameLink } from "../../components/friends/FriendsNameLink";
 import { createColumnHelper, SortingState, Row, Cell, flexRender } from "@tanstack/react-table";
-import React, { useMemo, useState, useEffect, useSyncExternalStore } from "react";
+import React, { useMemo, useState } from "react";
+import { useStoredState } from "@/utils/useStoredState";
 import { FriendsAttributeIconAndName } from "../../components/friends/FriendsAttributeIconAndName";
 import { isFriendsAttribute, sortAttribute } from "@/utils/friends/friends";
 import { FriendsAttribute } from "@/types/friends";
@@ -147,13 +148,13 @@ function StatusCell({
 					isEstimated ? "italic text-gray-600 bg-red-200" : ""
 				} inline-block ml-auto px-1`}
 			>
-				<span>{value === -Infinity ? "?????" : value.toLocaleString()}</span>
+				<span>{value === -Infinity ? "?????" : value.toLocaleString("ja-JP")}</span>
 			</div>
 			{showCostumeBonus && (
 				<div>
 					{value !== -Infinity && costumeBonus && (
 						<span className="block text-xs text-gray-600 px-1">
-							[+{costumeBonus.toLocaleString()}]
+							[+{costumeBonus.toLocaleString("ja-JP")}]
 						</span>
 					)}
 				</div>
@@ -250,67 +251,29 @@ export default function FriendsStatusTable({
 	friendsStatusList: FriendsStatusListItemWithDisplayValue[];
 	defaultStatusTypes?: string[];
 }) {
-	const isMounted = useSyncExternalStore(
-		(cb) => {
-			cb();
-			return () => {};
-		},
-		() => true,
-		() => false,
-	);
 	const defaultStatusTypesSet = useMemo(
 		() => new Set(defaultStatusTypes || STATUS_TYPES),
 		[defaultStatusTypes],
 	);
 
-	const [selectedStatusTypes, setSelectedStatusTypes] = useState<Set<string>>(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem("wiki-nanodesu.friends-status.selectedStatusTypes");
-			return saved ? new Set(JSON.parse(saved)) : defaultStatusTypesSet;
-		}
-		return defaultStatusTypesSet;
-	});
-
-	const [hideNullStatus, setHideNullStatus] = useState(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem("wiki-nanodesu.friends-status.hideNullStatus");
-			return saved ? JSON.parse(saved) : false;
-		}
-		return false;
-	});
-
-	const [showCostumeBonus, setShowCostumeBonus] = useState<boolean>(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem("wiki-nanodesu.friends-status.showCostumeBonus");
-			return saved ? JSON.parse(saved) : false;
-		}
-		return false;
-	});
+	const [selectedStatusTypes, setSelectedStatusTypes] = useStoredState<Set<string>>(
+		"wiki-nanodesu.friends-status.selectedStatusTypes",
+		() => defaultStatusTypesSet,
+	);
+	const [hideNullStatus, setHideNullStatus] = useStoredState(
+		"wiki-nanodesu.friends-status.hideNullStatus",
+		() => false,
+	);
+	const [showCostumeBonus, setShowCostumeBonus] = useStoredState(
+		"wiki-nanodesu.friends-status.showCostumeBonus",
+		() => false,
+	);
 
 	// ソート状態
 	const [sorting, setSorting] = useState<SortingState>([{ id: "kemosute", desc: true }]);
 
-	// 設定の永続化
-	useEffect(() => {
-		if (typeof window !== "undefined") {
-			localStorage.setItem(
-				"wiki-nanodesu.friends-status.hideNullStatus",
-				JSON.stringify(hideNullStatus),
-			);
-			localStorage.setItem(
-				"wiki-nanodesu.friends-status.selectedStatusTypes",
-				JSON.stringify(Array.from(selectedStatusTypes)),
-			);
-			localStorage.setItem(
-				"wiki-nanodesu.friends-status.showCostumeBonus",
-				JSON.stringify(showCostumeBonus),
-			);
-		}
-	}, [hideNullStatus, selectedStatusTypes, showCostumeBonus]);
-
 	const filteredData = useMemo(() => {
-		// まだマウントされていない場合は、サーバーからのプリフィルターデータを使用
-		if (!isMounted) {
+		if (selectedStatusTypes === defaultStatusTypesSet && !hideNullStatus && !showCostumeBonus) {
 			return friendsStatusList;
 		}
 
@@ -327,7 +290,7 @@ export default function FriendsStatusTable({
 		friendsStatusList,
 		selectedStatusTypes,
 		hideNullStatus,
-		isMounted,
+		defaultStatusTypesSet,
 		sorting,
 		showCostumeBonus,
 	]);
@@ -504,8 +467,6 @@ export default function FriendsStatusTable({
 		// SAFETY: columnHelperが生成する列定義はTableコンポーネントの列型として扱える。
 		return cols as WikiTableColumnDef<FriendsStatusListItemWithDisplayValue>[];
 	}, [showCostumeBonus]);
-
-	if (!isMounted) return null;
 
 	return (
 		<div className="space-y-2">

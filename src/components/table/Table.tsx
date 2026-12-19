@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { useStoredState } from "@/utils/useStoredState";
 import {
 	columnFilteringFeature,
 	ColumnDef,
@@ -79,7 +80,7 @@ function SortIndicatorArrow({ direction, active }: SortIndicatorArrowProps) {
 }
 
 const PAGE_SIZE_OPTIONS = [500, 200, 100, 50, 20];
-const DEFAULT_PAGE_SIZE = 100;
+const DEFAULT_PAGE_SIZE = 50;
 const MIN_PAGE_SIZE = Math.min(...PAGE_SIZE_OPTIONS);
 
 interface PaginationButtonProps {
@@ -239,20 +240,6 @@ export function Table<TData extends RowData>({
 }: SortableTableProps<TData>) {
 	const RowComponent = rowComponent ?? DefaultRowComponent;
 
-	const storageKeyPrefix = `wiki-nanodesu.Table.${tableId}`;
-
-	const getStoredState = <T,>(key: string, defaultValue: T): T => {
-		if (typeof window === "undefined") return defaultValue;
-
-		try {
-			const storedValue = localStorage.getItem(`${storageKeyPrefix}.${key}`);
-			return storedValue ? JSON.parse(storedValue) : defaultValue;
-		} catch (e) {
-			console.info(`Error retrieving state for ${key}:`, e);
-			return defaultValue;
-		}
-	};
-
 	const [sorting, setSorting] = useState<SortingState>(
 		() => initialSorting ?? initialState?.sorting ?? [],
 	);
@@ -265,29 +252,10 @@ export function Table<TData extends RowData>({
 		() => initialState?.globalFilter ?? "",
 	);
 
-	const [pagination, setPagination] = useState<PaginationState>(
-		() =>
-			initialState?.pagination ||
-			getStoredState("pagination", { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE }),
+	const [pagination, setPagination] = useStoredState<PaginationState>(
+		`wiki-nanodesu.Table.${tableId}.pagination`,
+		() => initialState?.pagination ?? { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE },
 	);
-
-	const storeStateCallback = useCallback(
-		<T,>(key: string, value: T) => {
-			if (typeof window === "undefined") return;
-
-			try {
-				localStorage.setItem(`${storageKeyPrefix}.${key}`, JSON.stringify(value));
-			} catch (e) {
-				console.info(`Error storing state for ${key}:`, e);
-			}
-		},
-		[storageKeyPrefix],
-	);
-
-	// ページネーション設定を保存するのです
-	useEffect(() => {
-		storeStateCallback("pagination", pagination);
-	}, [pagination, storeStateCallback]);
 
 	const globalFilterFn = useMemo(
 		() => createGlobalFilterFn<TData>((columnId) => resolveColumnFilterFn(columns, columnId)),

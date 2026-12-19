@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useCallback, useState, useEffect, useSyncExternalStore } from "react";
+import React, { useMemo, useCallback } from "react";
+import { useStoredState } from "@/utils/useStoredState";
 import { PhotoDataRow, PhotoDamageDataRow, PhotoAttribute } from "@/types/photo";
 import { createCustomFilterFn } from "@/utils/tableFilters";
 import { Table, WikiTableColumnDef } from "@/components/table/Table";
@@ -38,7 +39,7 @@ function PowerCell({
 
 	return (
 		<div className="text-center">
-			{power.toLocaleString(undefined, {
+			{power.toLocaleString("ja-JP", {
 				minimumFractionDigits: 4,
 				maximumFractionDigits: 4,
 			})}
@@ -135,72 +136,22 @@ const CHANGE_STATE_OPTIONS: CheckboxOption[] = [
 ];
 
 export default function ClientPage({ photoDamageData, photoDataRecord }: ClientPageProps) {
-	const [baseAttack, setBaseAttack] = useState<number>(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem("wiki-nanodesu.photo-damage-ranking.baseAttack");
-			return saved ? parseInt(saved) : 20000;
-		}
-		return 20000;
-	});
-	const isMounted = useSyncExternalStore(
-		(cb) => {
-			cb();
-			return () => {};
-		},
-		() => true,
-		() => false,
+	const [baseAttack, setBaseAttack] = useStoredState(
+		"wiki-nanodesu.photo-damage-ranking.baseAttack",
+		() => 20000,
 	);
-
-	const [selectedAttributes, setSelectedAttributes] = useState<Set<PhotoAttribute>>(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem(
-				"wiki-nanodesu.photo-damage-ranking.selectedAttributes",
-			);
-			return saved ? new Set(JSON.parse(saved)) : new Set(Object.values(PhotoAttribute));
-		}
-		return new Set(Object.values(PhotoAttribute));
-	});
-
-	const [selectedRarities, setSelectedRarities] = useState<Set<number>>(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem(
-				"wiki-nanodesu.photo-damage-ranking.selectedRarities",
-			);
-			return saved ? new Set(JSON.parse(saved)) : new Set([1, 2, 3, 4]);
-		}
-		return new Set([1, 2, 3, 4]);
-	});
-
-	const [selectedChangeStates, setSelectedChangeStates] = useState<Set<string>>(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem(
-				"wiki-nanodesu.photo-damage-ranking.selectedChangeStates",
-			);
-			return saved ? new Set(JSON.parse(saved)) : new Set(["変化前", "変化後"]);
-		}
-		return new Set(["変化前", "変化後"]);
-	});
-
-	useEffect(() => {
-		if (typeof window !== "undefined") {
-			localStorage.setItem(
-				"wiki-nanodesu.photo-damage-ranking.baseAttack",
-				baseAttack.toString(),
-			);
-			localStorage.setItem(
-				"wiki-nanodesu.photo-damage-ranking.selectedAttributes",
-				JSON.stringify(Array.from(selectedAttributes)),
-			);
-			localStorage.setItem(
-				"wiki-nanodesu.photo-damage-ranking.selectedRarities",
-				JSON.stringify(Array.from(selectedRarities)),
-			);
-			localStorage.setItem(
-				"wiki-nanodesu.photo-damage-ranking.selectedChangeStates",
-				JSON.stringify(Array.from(selectedChangeStates)),
-			);
-		}
-	}, [baseAttack, selectedAttributes, selectedRarities, selectedChangeStates]);
+	const [selectedAttributes, setSelectedAttributes] = useStoredState(
+		"wiki-nanodesu.photo-damage-ranking.selectedAttributes",
+		() => new Set(Object.values(PhotoAttribute)),
+	);
+	const [selectedRarities, setSelectedRarities] = useStoredState(
+		"wiki-nanodesu.photo-damage-ranking.selectedRarities",
+		() => new Set([1, 2, 3, 4]),
+	);
+	const [selectedChangeStates, setSelectedChangeStates] = useStoredState(
+		"wiki-nanodesu.photo-damage-ranking.selectedChangeStates",
+		() => new Set(["変化前", "変化後"]),
+	);
 
 	const damageDataWithPhoto = useMemo(() => {
 		return photoDamageData
@@ -240,10 +191,6 @@ export default function ClientPage({ photoDamageData, photoDataRecord }: ClientP
 	}, [photoDataRecord, photoDamageData, baseAttack]);
 
 	const filteredData = useMemo(() => {
-		if (!isMounted) {
-			return damageDataWithPhoto;
-		}
-
 		return damageDataWithPhoto.filter((item) => {
 			if (!item.photoData) return false;
 
@@ -258,7 +205,6 @@ export default function ClientPage({ photoDamageData, photoDataRecord }: ClientP
 		selectedAttributes,
 		selectedRarities,
 		selectedChangeStates,
-		isMounted,
 	]);
 
 	const getSearchableText = useCallback((row: DamageDataWithPhoto, columnId: string): string => {
@@ -428,8 +374,6 @@ export default function ClientPage({ photoDamageData, photoDataRecord }: ClientP
 			return newSet;
 		});
 	};
-
-	if (!isMounted) return null;
 
 	return (
 		<>

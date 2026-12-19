@@ -82,8 +82,7 @@ test.describe("フレンズステータスランキングページ", () => {
 		const table = page.locator("table");
 		await expect(table).toBeVisible();
 
-		// 初期行数を取得
-		const initialRowCount = await table.locator("tbody tr").count();
+		await expect(table.locator("tbody tr")).toHaveCount(50);
 
 		// MUI Selectコンポーネントをクリックして開く
 		const pageSizeSelect = page.locator(".MuiSelect-select").first();
@@ -91,15 +90,11 @@ test.describe("フレンズステータスランキングページ", () => {
 
 		// ドロップダウンメニューからオプションを選択
 		// (ページネーションの選択肢は「50件」のように件数付きで表示されるのです)
-		const option = page.getByRole("option", { name: "50件", exact: true });
+		const option = page.getByRole("option", { name: "20件", exact: true });
 		await option.click();
-
-		// テーブルが更新されるのを待つ
-		await page.waitForTimeout(500);
-
-		// 行数が変化したか、50行になっていることを確認
-		const newRowCount = await table.locator("tbody tr").count();
-		expect(newRowCount === 50 || newRowCount !== initialRowCount).toBeTruthy();
+		await expect(table.locator("tbody tr")).toHaveCount(20);
+		await page.reload();
+		await expect(table.locator("tbody tr")).toHaveCount(20);
 	});
 
 	test("ソートの3状態サイクルが動作する", async ({ page }) => {
