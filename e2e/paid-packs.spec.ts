@@ -41,6 +41,20 @@ test("開いたまま日本時間の午前0時を過ぎると販売日の相対�
 	await expect(latest).not.toHaveText(before);
 });
 
+test("初販売までの空欄は降順でも昇順でも日数の後に並ぶ", async ({ page }) => {
+	await page.goto("./paid-packs");
+	const photos = page.locator("section:has(#heading-paid-packs-photos)");
+	const header = photos.getByRole("columnheader", { name: "初販売まで", exact: true });
+	const days = photos.locator("tbody td:nth-child(5)");
+	for (const first of [/^[1-9]\d*日$/, /^0日$/]) {
+		await header.click();
+		await expect(days.first()).toHaveText(first);
+		await photos.getByRole("button", { name: "最後のページ" }).first().click();
+		await expect(days.last()).toHaveText("");
+		await photos.getByRole("button", { name: "最初のページ" }).first().click();
+	}
+});
+
 test("フォトの初販売までを列と表全体から0日で検索できる", async ({ page }) => {
 	await page.goto("./paid-packs");
 	const photos = page.locator("section:has(#heading-paid-packs-photos)");

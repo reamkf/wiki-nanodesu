@@ -149,7 +149,8 @@ const columns: WikiTableColumnDef<Pack>[] = [
 	{
 		id: "交換対象",
 		header: "交換対象",
-		accessorFn: exchangeTargets,
+		accessorFn: row => exchangeTargets(row) || undefined,
+		sortUndefined: "last",
 		filterFn: createCustomFilterFn<Pack>(exchangeTargets),
 		cell: ({ row }) => {
 			const { exchanges } = row.original;
@@ -168,10 +169,11 @@ const columns: WikiTableColumnDef<Pack>[] = [
 	},
 	{
 		id: "購入条件",
-		accessorFn: purchaseCondition,
+		accessorFn: row => purchaseCondition(row) || undefined,
+		sortUndefined: "last",
 		header: "購入条件",
 		filterFn: createCustomFilterFn<Pack>(purchaseCondition),
-		cell: ({ getValue }) => <span className="whitespace-pre-line">{String(getValue())}</span>,
+		cell: ({ getValue }) => <span className="whitespace-pre-line">{String(getValue() ?? "")}</span>,
 		meta: { width: "160px" },
 	},
 ];
@@ -359,21 +361,28 @@ const historyColumns: WikiTableColumnDef<HistoryRow>[] = [
 		accessorKey: "page", header: "名前", meta: { width: "210px" },
 		cell: ({ row }) => <PackItem name={row.original.page} />,
 	},
-	{ accessorKey: "release", header: "実装日", meta: { width: "112px" } },
+	{
+		id: "release", header: "実装日", meta: { width: "112px" },
+		accessorFn: row => row.release || undefined,
+		sortUndefined: "last",
+	},
 	{
 		id: "first", header: "初販売日", meta: { width: "116px" },
-		accessorFn: firstSale,
-		filterFn: createCustomFilterFn<HistoryRow>(firstSale),
+		accessorFn: row => row.sales[0]?.date,
+		sortUndefined: "last",
+		...textCell<HistoryRow>(firstSale),
 	},
 	{
 		id: "elapsed", header: "初販売まで", meta: { width: "122px" },
 		accessorFn: row => row.sales[0]?.elapsed,
+		sortUndefined: "last",
 		cell: ({ row }) => elapsedDays(row.original),
 		filterFn: elapsedFilter,
 	},
 	{
 		id: "sales", header: "販売パック", meta: { width: "260px" },
-		accessorFn: row => row.sales.map(sale => sale.name).join("\n"),
+		accessorFn: row => row.sales.length ? row.sales.map(sale => sale.name).join("\n") : undefined,
+		sortUndefined: "last",
 		filterFn: createCustomFilterFn<HistoryRow>(saleSearch),
 		cell: ({ row }) => <SaleLinks sales={row.original.sales} />,
 	},
