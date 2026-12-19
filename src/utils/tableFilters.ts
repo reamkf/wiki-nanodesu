@@ -4,44 +4,41 @@ import { QueryParser } from "@/utils/queryParser";
 
 type CustomFilterFnRowType = RowData;
 
-interface QueryParserCache {
-	evaluatorCache: Map<string, (text: string) => boolean>;
+function compileQuery(value: string) {
+	const query = normalizeQuery(value);
+	try {
+		return new QueryParser(query).parse();
+	} catch {
+		return (text: string) => text.includes(query);
+	}
 }
-
-const queryParserCache: QueryParserCache = {
-	evaluatorCache: new Map<string, (text: string) => boolean>(),
-};
 
 export const createCustomFilterFn = <T extends CustomFilterFnRowType>(
 	getSearchableText: (row: T, columnId: string) => string,
 ): FilterFn<any, T> => {
+	const cells = new WeakMap<Row<any, T>, Map<string, string>>();
+	let lastQuery: string;
+	let evaluate: (text: string) => boolean;
+
 	return (row: Row<any, T>, columnId: string, filterValue: string) => {
-		// 空の値は全行を通すのです
-		if (!filterValue || filterValue === "") return true;
-		const normalizedFilterValue = normalizeQuery(filterValue);
-
-		const value = getSearchableText(row.original, columnId);
-		const normalizedValue = normalizeQuery(value);
-
-		// 条件式のパース結果を再利用するのです
-		const cacheKey = `custom:${columnId}:${normalizedFilterValue}`;
-
-		let evaluator: (text: string) => boolean;
-		if (queryParserCache.evaluatorCache.has(cacheKey)) {
-			evaluator = queryParserCache.evaluatorCache.get(cacheKey)!;
-		} else {
-			try {
-				const parser = new QueryParser(normalizedFilterValue);
-				evaluator = parser.parse();
-				queryParserCache.evaluatorCache.set(cacheKey, evaluator);
-			} catch {
-				// パースに失敗したら文字列一致にフォールバックするのです
-				evaluator = (text: string) => text.includes(normalizedFilterValue);
-				queryParserCache.evaluatorCache.set(cacheKey, evaluator);
-			}
+		if (!filterValue) return true;
+		if (filterValue !== lastQuery) {
+			evaluate = compileQuery(filterValue);
+			lastQuery = filterValue;
 		}
 
-		return evaluator(normalizedValue);
+		// データ更新で行が置き換わると、その行のキャッシュも不要になる。
+		let columns = cells.get(row);
+		if (!columns) {
+			columns = new Map();
+			cells.set(row, columns);
+		}
+		let text = columns.get(columnId);
+		if (text === undefined) {
+			text = normalizeQuery(getSearchableText(row.original, columnId));
+			columns.set(columnId, text);
+		}
+		return evaluate(text);
 	};
 };
 
