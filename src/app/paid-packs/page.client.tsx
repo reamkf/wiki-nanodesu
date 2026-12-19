@@ -10,7 +10,7 @@ import { normalizeQuery } from "@/utils/queryNormalizer";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
 import itemIcons from "./item-icons.json";
-import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
 	collectOffers, forecastSales, itemKey, jstMidnight, rankOffers, saleHistory,
 	type Forecast, type HistoryRow, type Ranking, type Subject,
@@ -396,6 +396,26 @@ const contents = [
 	{ id: "paid-packs-photos", name: "フォトのパック販売実績" },
 ];
 
+function DeferredTable({ children }: { children: ReactNode }) {
+	const ref = useRef<HTMLDivElement>(null);
+	const [visible, setVisible] = useState(false);
+
+	useEffect(() => {
+		if (visible || !ref.current) return;
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry.isIntersecting) setVisible(true);
+		}, { rootMargin: "400px 0px" });
+		observer.observe(ref.current);
+		return () => observer.disconnect();
+	}, [visible]);
+
+	return visible ? children : (
+		<div ref={ref} className="min-h-screen">
+			<button type="button" onClick={() => setVisible(true)}>表を表示</button>
+		</div>
+	);
+}
+
 export default function PaidPacks({ packs, portraits }: { packs: Pack[]; portraits: Portraits }) {
 	const history = useMemo(() => saleHistory(packs, portraits), [packs, portraits]);
 	return (
@@ -411,11 +431,11 @@ export default function PaidPacks({ packs, portraits }: { packs: Pack[]; portrai
 			</section>
 			<section className="mb-8">
 				<Heading level={1} id={contents[1].id} title={contents[1].name} />
-				<ItemRankings packs={packs} />
+				<DeferredTable><ItemRankings packs={packs} /></DeferredTable>
 			</section>
 			<section className="mb-8">
 				<Heading level={1} id={contents[2].id} title={contents[2].name} />
-				<Forecasts packs={packs} />
+				<DeferredTable><Forecasts packs={packs} /></DeferredTable>
 			</section>
 			{(["フレンズ", "フォト"] as const).map((kind, index) => {
 				const rows = history.get(kind) ?? [];
@@ -425,7 +445,9 @@ export default function PaidPacks({ packs, portraits }: { packs: Pack[]; portrai
 					<section key={id} className="mb-8">
 						<Heading level={1} id={id} title={name} />
 						<p className="font-semibold">販売あり：{sold}　販売なし：{rows.length - sold}　合計：{rows.length}</p>
-						<Table data={rows} columns={historyColumns} tableId={id} initialSorting={[{ id: "release", desc: true }]} />
+						<DeferredTable>
+							<Table data={rows} columns={historyColumns} tableId={id} initialSorting={[{ id: "release", desc: true }]} />
+						</DeferredTable>
 					</section>
 				);
 			})}

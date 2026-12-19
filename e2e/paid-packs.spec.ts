@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("単価ランキングの途中で別のアイテムに切り替えても結果が表示される", async ({ page }) => {
 	await page.goto("./paid-packs");
 	const ranking = page.locator("section:has(#heading-paid-packs-ranking)");
+	await ranking.scrollIntoViewIfNeeded();
 	await ranking.getByRole("button", { name: "次のページ" }).first().click();
 	await expect(ranking.getByText(/^2 \/ /).first()).toBeVisible();
 	const item = ranking.getByRole("combobox", { name: "アイテムを検索・選択" });
@@ -16,6 +17,7 @@ test("単価ランキングの途中で別のアイテムに切り替えても�
 test("候補がないときもランキングを維持し、再検索してキーボードで選択できる", async ({ page }) => {
 	await page.goto("./paid-packs");
 	const ranking = page.locator("section:has(#heading-paid-packs-ranking)");
+	await ranking.scrollIntoViewIfNeeded();
 	const item = ranking.getByRole("combobox", { name: "アイテムを検索・選択" });
 	const first = ranking.locator("tbody tr").first();
 	const before = await first.innerText();
@@ -34,6 +36,7 @@ test("候補がないときもランキングを維持し、再検索してキ�
 test("開いたまま日本時間の午前0時を過ぎると販売日の相対表示が変わる", async ({ page }) => {
 	await page.clock.install({ time: new Date("2026-12-19T23:55:00+09:00") });
 	await page.goto("./paid-packs");
+	await page.locator("#heading-paid-packs-forecast").scrollIntoViewIfNeeded();
 	const latest = page.locator("section:has(#heading-paid-packs-forecast) tbody tr:first-child td:nth-child(3)");
 	await expect(latest).toContainText("（");
 	const before = await latest.innerText();
@@ -44,6 +47,7 @@ test("開いたまま日本時間の午前0時を過ぎると販売日の相対�
 test("初販売までの空欄は降順でも昇順でも日数の後に並ぶ", async ({ page }) => {
 	await page.goto("./paid-packs");
 	const photos = page.locator("section:has(#heading-paid-packs-photos)");
+	await photos.scrollIntoViewIfNeeded();
 	const header = photos.getByRole("columnheader", { name: "初販売まで", exact: true });
 	const days = photos.locator("tbody td:nth-child(5)");
 	for (const first of [/^[1-9]\d*日$/, /^0日$/]) {
@@ -58,6 +62,7 @@ test("初販売までの空欄は降順でも昇順でも日数の後に並ぶ",
 test("フォトの初販売までを列と表全体から0日で検索できる", async ({ page }) => {
 	await page.goto("./paid-packs");
 	const photos = page.locator("section:has(#heading-paid-packs-photos)");
+	await photos.scrollIntoViewIfNeeded();
 	const days = photos.locator("tbody td:nth-child(5)");
 	const column = photos.getByLabel("初販売まで列を検索");
 	await column.fill("0日");
@@ -72,6 +77,7 @@ test("フォトの初販売までを列と表全体から0日で検索できる"
 test("見出しと検索欄から販売実績を識別でき、輝石の一覧をキーボードでスクロールできる", async ({ page }) => {
 	await page.goto("./paid-packs");
 	const history = page.locator("section:has(#heading-paid-packs-photos)");
+	await history.scrollIntoViewIfNeeded();
 	await expect(history.getByRole("heading", { name: "フォトのパック販売実績" })).toBeVisible();
 	await expect(history.getByLabel("初販売まで列を検索")).toBeAttached();
 	const packs = page.locator("section:has(#heading-paid-packs)");
