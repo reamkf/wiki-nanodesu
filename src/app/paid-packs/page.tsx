@@ -16,7 +16,7 @@ export default async function PaidPacksPage() {
 		getPhotoData(),
 	]);
 	const portraits: Record<string, Subject> = {};
-	for (const friend of friends) {
+	for (const friend of friends.toSorted((a, b) => a.listIndex - b.listIndex)) {
 		if (friend.implementType === "ゲスト専用") continue;
 		portraits[friend.id.normalize("NFKC")] = {
 			page: friend.id, icon: friend.iconUrl, release: friend.implementDate,

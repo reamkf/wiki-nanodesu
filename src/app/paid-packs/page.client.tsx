@@ -10,6 +10,7 @@ import { normalizeQuery } from "@/utils/queryNormalizer";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
 import itemIcons from "./item-icons.json";
+import { FirstSaleChart } from "./FirstSaleChart";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
 	collectOffers, forecastSales, itemKey, jstMidnight, rankOffers, saleHistory,
@@ -446,6 +447,7 @@ export default function PaidPacks({ packs, portraits }: { packs: Pack[]; portrai
 						<Heading level={1} id={id} title={name} />
 						<p className="font-semibold">販売あり：{sold}　販売なし：{rows.length - sold}　合計：{rows.length}</p>
 						<DeferredTable>
+							{kind === "フレンズ" && <FirstSaleChart rows={rows} />}
 							<Table data={rows} columns={historyColumns} tableId={id} initialSorting={[{ id: "release", desc: true }]} />
 						</DeferredTable>
 					</section>
