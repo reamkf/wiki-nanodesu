@@ -34,36 +34,36 @@
 		"d3": "^7.9.2",
 		"kuroshiro": "^1.2.1",
 		"kuroshiro-analyzer-kuromoji": "^1.1.0",
-		"next": "16.4.6",
+		"next": "16.5.1",
 		"next-transition-bar": "^1.1.2",
 		"papaparse": "^5.7.1",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"seesaawiki-url": "git+https://github.com/reamkf/seesaawiki-url.git#5e6af6c"
+		"seesaawiki-url": "git+https://github.com/reamkf/seesaawiki-url.git#1d91569"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "^1.66.0",
 		"@tailwindcss/postcss": "^4.3.5",
 		"@types/d3": "^7.4.3",
-		"@types/node": "26.6.11",
+		"@types/node": "26.6.12",
 		"@types/papaparse": "^5.5.2",
-		"@types/react": "19.2.7",
-		"@types/react-dom": "19.2.3",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
 		"bun-types": "^1.4.5",
 		"dotenv": "^18.0.10",
-		"google-auth-library": "^11.3.4",
+		"google-auth-library": "^11.4.0",
 		"license-checker": "^25.0.1",
 		"license-checker-rseidelsohn": "^5.0.1",
-		"oxfmt": "^0.80.0",
-		"oxlint": "^1.95.0",
-		"postcss": "^8.5.34",
+		"oxfmt": "^0.82.0",
+		"oxlint": "^1.97.0",
+		"postcss": "^8.5.35",
 		"react-scan": "^0.5.7",
 		"tailwind-scrollbar": "^4.0.2",
 		"tailwindcss": "^4.3.5",
 		"typescript": "7.0.2"
 	},
 	"overrides": {
-		"@types/react": "19.2.7",
-		"@types/react-dom": "19.2.3"
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0"
 	}
 }
