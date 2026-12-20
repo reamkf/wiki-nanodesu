@@ -1,5 +1,23 @@
 import { expect, test } from "@playwright/test";
 
+for (const via of ["目次", "URLハッシュ"]) {
+	test(`${via}からフォトの販売実績へ移動すると表の表示後も見出しが画面上端にある`, async ({ page }) => {
+		if (via === "目次") {
+			await page.goto("./paid-packs");
+			await page.getByRole("button", { name: "目次" }).first().click();
+			await page.getByRole("dialog").getByText("フォトのパック販売実績").click();
+		} else {
+			await page.goto("./paid-packs#paid-packs-photos");
+		}
+
+		const photos = page.locator("section:has(#heading-paid-packs-photos)");
+		await expect(photos.locator("tbody tr").first()).toBeVisible();
+		const heading = photos.locator("#heading-paid-packs-photos");
+		await expect.poll(() => heading.evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+		await expect(page.locator("section:has(#heading-paid-packs-friends) table")).toHaveCount(0);
+	});
+}
+
 test("単価ランキングの途中で別のアイテムに切り替えても結果が表示される", async ({ page }) => {
 	await page.goto("./paid-packs");
 	const ranking = page.locator("section:has(#heading-paid-packs-ranking)");

@@ -403,11 +403,29 @@ function DeferredTable({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		if (visible || !ref.current) return;
-		const observer = new IntersectionObserver(([entry]) => {
-			if (entry.isIntersecting) setVisible(true);
-		}, { rootMargin: "400px 0px" });
+		// スクロール中に通過する表を展開すると、移動先の見出しがずれる。
+		let timer: number;
+		const schedule = () => {
+			window.clearTimeout(timer);
+			timer = window.setTimeout(() => setVisible(true), 100);
+		};
+		const cancel = () => {
+			window.clearTimeout(timer);
+			window.removeEventListener("scroll", schedule);
+		};
+		const observer = new IntersectionObserver(entries => {
+			if (entries.at(-1)?.isIntersecting) {
+				window.addEventListener("scroll", schedule);
+				schedule();
+			} else {
+				cancel();
+			}
+		}, { rootMargin: "0px 0px 400px" });
 		observer.observe(ref.current);
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			cancel();
+		};
 	}, [visible]);
 
 	return visible ? children : (
