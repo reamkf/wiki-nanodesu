@@ -19,6 +19,8 @@ const POWER_PRIORITY_MAP = {
 export function getPowerPriority(power: string): number {
 	if (!power) return -1;
 
+	if (/^\d+(?:\.\d+)?%?×/.test(power)) return parseFloat(power);
+
 	const match = /\((\d+(?:\.\d+)?)(%)?(超|未満)?\)/.exec(power);
 	if (match) {
 		const powerNum = parseFloat(match[1]);

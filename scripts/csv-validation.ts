@@ -47,8 +47,11 @@ const attributes = new Set([
 	"マイペース",
 ]);
 
+const statuses = rules.状態異常スキル一覧.状態異常.values.filter(
+	(name) => name !== "全ての状態異常に関連した能力",
+);
+
 function isStatusCondition(part: string): boolean {
-	const statuses = rules.状態異常スキル一覧.状態異常.values;
 	const self = /^自身が(.+)状態$/.exec(part);
 	if (self) return statuses.includes(self[1]);
 	const excluded = /^自身が(.+)状態でない$/.exec(part);
