@@ -135,7 +135,8 @@ export function validateCsv(
 				isAttributeCondition(part) ||
 				isStatusCondition(part);
 			return (value: string) =>
-				value === "-" || (value.includes("~~") ? value.split("~~").every(acceptsPart) : acceptsPart(value));
+				value === "-" ||
+				(value.includes("~~") ? value.split("~~").every(acceptsPart) : acceptsPart(value));
 		}
 		return (value: string) => allowed.has(value);
 	}

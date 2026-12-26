@@ -39,7 +39,12 @@ export function kakeaiSimulation(nodes: FriendNode[], links: FriendLink[]) {
 
 	return forceSimulation(nodes)
 		.stop()
-		.force("link", forceLink<FriendNode, FriendLink>(links).id((node) => node.id).distance(100))
+		.force(
+			"link",
+			forceLink<FriendNode, FriendLink>(links)
+				.id((node) => node.id)
+				.distance(100),
+		)
 		.force("charge", forceManyBody().strength(-1000))
 		.force("center", forceCenter())
 		.force("collision", forceCollide().radius(25))

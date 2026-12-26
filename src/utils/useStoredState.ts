@@ -30,6 +30,10 @@ export function useStoredState<T>(key: string, initial: () => T) {
 	}, [key, value]);
 
 	// 保存値と初期値が同じなら、ハイドレーション後の再描画も不要。
-	const current = useSyncExternalStore(subscribe, () => value, () => fallback);
+	const current = useSyncExternalStore(
+		subscribe,
+		() => value,
+		() => fallback,
+	);
 	return [current, setValue] as const;
 }

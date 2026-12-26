@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 for (const via of ["目次", "URLハッシュ"]) {
-	test(`${via}からフォトの販売実績へ移動すると表の表示後も見出しが画面上端にある`, async ({ page }) => {
+	test(`${via}からフォトの販売実績へ移動すると表の表示後も見出しが画面上端にある`, async ({
+		page,
+	}) => {
 		if (via === "目次") {
 			await page.goto("./paid-packs");
 			await page.getByRole("button", { name: "目次" }).first().click();
@@ -13,7 +15,9 @@ for (const via of ["目次", "URLハッシュ"]) {
 		const photos = page.locator("section:has(#heading-paid-packs-photos)");
 		await expect(photos.locator("tbody tr").first()).toBeVisible();
 		const heading = photos.locator("#heading-paid-packs-photos");
-		await expect.poll(() => heading.evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+		await expect
+			.poll(() => heading.evaluate((el) => Math.abs(el.getBoundingClientRect().top)))
+			.toBeLessThan(1);
 		await expect(page.locator("section:has(#heading-paid-packs-friends) table")).toHaveCount(0);
 	});
 }
@@ -55,7 +59,9 @@ test("開いたまま日本時間の午前0時を過ぎると販売日の相対�
 	await page.clock.install({ time: new Date("2026-12-19T23:55:00+09:00") });
 	await page.goto("./paid-packs");
 	await page.locator("#heading-paid-packs-forecast").scrollIntoViewIfNeeded();
-	const latest = page.locator("section:has(#heading-paid-packs-forecast) tbody tr:first-child td:nth-child(3)");
+	const latest = page.locator(
+		"section:has(#heading-paid-packs-forecast) tbody tr:first-child td:nth-child(3)",
+	);
 	await expect(latest).toContainText("（");
 	const before = await latest.innerText();
 	await page.clock.fastForward("05:00");
@@ -85,14 +91,16 @@ test("フォトの初販売までを列と表全体から0日で検索できる"
 	const column = photos.getByLabel("初販売まで列を検索");
 	await column.fill("0日");
 	await expect(days.first()).toHaveText("0日");
-	expect((await days.allTextContents()).every(text => text === "0日")).toBe(true);
+	expect((await days.allTextContents()).every((text) => text === "0日")).toBe(true);
 	const photo = await photos.locator("tbody tr:first-child td:nth-child(2)").innerText();
 	await column.clear();
 	await photos.getByLabel("表全体を検索").fill("0日");
 	await expect(photos.getByRole("cell", { name: photo, exact: true })).toBeVisible();
 });
 
-test("見出しと検索欄から販売実績を識別でき、輝石の一覧をキーボードでスクロールできる", async ({ page }) => {
+test("見出しと検索欄から販売実績を識別でき、輝石の一覧をキーボードでスクロールできる", async ({
+	page,
+}) => {
 	await page.goto("./paid-packs");
 	const history = page.locator("section:has(#heading-paid-packs-photos)");
 	await history.scrollIntoViewIfNeeded();

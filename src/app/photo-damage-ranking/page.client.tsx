@@ -199,12 +199,7 @@ export default function ClientPage({ photoDamageData, photoDataRecord }: ClientP
 				selectedChangeStates.has(item.changeState)
 			);
 		});
-	}, [
-		damageDataWithPhoto,
-		selectedAttributes,
-		selectedRarities,
-		selectedChangeStates,
-	]);
+	}, [damageDataWithPhoto, selectedAttributes, selectedRarities, selectedChangeStates]);
 
 	const getSearchableText = useCallback((row: DamageDataWithPhoto, columnId: string): string => {
 		if (!row.photoData) return "";

@@ -42,11 +42,13 @@ function sortByListIndex(data: FriendsDataRow[]): FriendsDataRow[] {
 export default async function NanairoSkillsPage() {
 	const friendsData = sortByListIndex(await getFriendsData());
 	const implementedFriends = friendsData.filter(hasNanairoSkill).map(nanairoRow);
-	const unimplementedFriends = friendsData.filter(
-		(friend) =>
-			!hasNanairoSkill(friend) &&
-			(friend.rarity === 4 || friend.implementType === "ゲスト専用"),
-	).map(nanairoRow);
+	const unimplementedFriends = friendsData
+		.filter(
+			(friend) =>
+				!hasNanairoSkill(friend) &&
+				(friend.rarity === 4 || friend.implementType === "ゲスト専用"),
+		)
+		.map(nanairoRow);
 
 	return (
 		<div className="min-h-screen">

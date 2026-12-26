@@ -11,10 +11,27 @@ import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
 import itemIcons from "./item-icons.json";
 import { FirstSaleChart } from "./FirstSaleChart";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
-	collectOffers, forecastSales, itemKey, jstMidnight, rankOffers, saleHistory,
-	type Forecast, type HistoryRow, type Ranking, type Subject,
+	createContext,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+	type ReactNode,
+} from "react";
+import {
+	collectOffers,
+	forecastSales,
+	itemKey,
+	jstMidnight,
+	rankOffers,
+	saleHistory,
+	type Forecast,
+	type HistoryRow,
+	type Ranking,
+	type Subject,
 } from "./analysis";
 
 type Portraits = Record<string, Subject>;
@@ -41,21 +58,29 @@ type Pack = PackRow & { exchanges: Exchange[] };
 
 function showExchangeHeading({ exchanges, 付属アイテム }: Pack) {
 	// 交換対象が未収録の券も含めて判定する。
-	return exchanges.length > 1 || (exchanges.length === 1 && 付属アイテム.split("\n").some((item) => {
-		const name = item.split(/[×ｘ]/)[0].trim();
-		return name !== exchanges[0].交換券 && /交換券|ショップしょうたい券/.test(name);
-	}));
+	return (
+		exchanges.length > 1 ||
+		(exchanges.length === 1 &&
+			付属アイテム.split("\n").some((item) => {
+				const name = item.split(/[×ｘ]/)[0].trim();
+				return name !== exchanges[0].交換券 && /交換券|ショップしょうたい券/.test(name);
+			}))
+	);
 }
 
 function exchangeTargets(pack: Pack) {
 	const showHeading = showExchangeHeading(pack);
-	return pack.exchanges.map(({ 交換券, 交換対象 }) => showHeading ? `${交換券}\n${交換対象}` : 交換対象).join("\n");
+	return pack.exchanges
+		.map(({ 交換券, 交換対象 }) => (showHeading ? `${交換券}\n${交換対象}` : 交換対象))
+		.join("\n");
 }
 
 const purchaseCondition = (pack: Pack) =>
 	[pack.購入可能回数, pack.購入条件候補].filter(Boolean).join("\n");
 
-function textCell<T extends object>(format: (row: T) => string): Pick<WikiTableColumnDef<T>, "cell" | "filterFn"> {
+function textCell<T extends object>(
+	format: (row: T) => string,
+): Pick<WikiTableColumnDef<T>, "cell" | "filterFn"> {
 	return {
 		cell: ({ row }) => format(row.original),
 		filterFn: createCustomFilterFn<T>(format),
@@ -67,15 +92,26 @@ function PackItem({ name }: { name: string }) {
 	const portrait = useContext(PortraitContext)[key];
 	const content = (
 		<>
-			<SeesaaWikiImage src={icons[key] || portrait?.icon || ""} alt="" width={32} height={32} className="shrink-0" />
+			<SeesaaWikiImage
+				src={icons[key] || portrait?.icon || ""}
+				alt=""
+				width={32}
+				height={32}
+				className="shrink-0"
+			/>
 			<span>{name}</span>
 		</>
 	);
 	return portrait ? (
-		<SeesaaWikiLink href={portrait.page} className="flex items-center gap-1 text-green-700 underline">
+		<SeesaaWikiLink
+			href={portrait.page}
+			className="flex items-center gap-1 text-green-700 underline"
+		>
 			{content}
 		</SeesaaWikiLink>
-	) : <div className="flex items-center gap-1">{content}</div>;
+	) : (
+		<div className="flex items-center gap-1">{content}</div>
+	);
 }
 
 const priceFormat = new Intl.NumberFormat("ja-JP");
@@ -85,12 +121,19 @@ function priceSearch(price: number) {
 	const formatted = priceFormat.format(price);
 	return `¥${formatted} ${formatted}円 ${price}円`;
 }
-const packTextFilter = createCustomFilterFn<Pack>((pack, id) => String(pack[id as keyof PackRow] || "不明"));
+const packTextFilter = createCustomFilterFn<Pack>((pack, id) =>
+	String(pack[id as keyof PackRow] || "不明"),
+);
 
 function NoticeLink({ url, label }: { url: string | null; label: string }) {
 	if (!url) return label;
 	return (
-		<a href={url} target="_blank" rel="noopener noreferrer" className="text-green-700 underline">
+		<a
+			href={url}
+			target="_blank"
+			rel="noopener noreferrer"
+			className="text-green-700 underline"
+		>
 			{label}
 		</a>
 	);
@@ -123,7 +166,10 @@ const columns: WikiTableColumnDef<Pack>[] = [
 		accessorKey: "販売期間",
 		header: "販売期間",
 		filterFn: packTextFilter,
-		sortFn: (a, b, id) => String(a.getValue(id) || "").localeCompare(String(b.getValue(id) || ""), "ja", { numeric: true }),
+		sortFn: (a, b, id) =>
+			String(a.getValue(id) || "").localeCompare(String(b.getValue(id) || ""), "ja", {
+				numeric: true,
+			}),
 		cell: ({ getValue }) => String(getValue() || "不明"),
 		meta: { width: "260px" },
 	},
@@ -131,10 +177,15 @@ const columns: WikiTableColumnDef<Pack>[] = [
 		accessorKey: "価格",
 		header: "価格",
 		sortFn: (a, b, id) => {
-			return Number(String(a.getValue(id) || "").replace(/[^\d]/g, "")) - Number(String(b.getValue(id) || "").replace(/[^\d]/g, ""));
+			return (
+				Number(String(a.getValue(id) || "").replace(/[^\d]/g, "")) -
+				Number(String(b.getValue(id) || "").replace(/[^\d]/g, ""))
+			);
 		},
-		cell: ({ row }) => row.original.価格 ? formatPrice(packPrice(row.original)) : "不明",
-		filterFn: createCustomFilterFn<Pack>(pack => pack.価格 ? priceSearch(packPrice(pack)) : "不明"),
+		cell: ({ row }) => (row.original.価格 ? formatPrice(packPrice(row.original)) : "不明"),
+		filterFn: createCustomFilterFn<Pack>((pack) =>
+			pack.価格 ? priceSearch(packPrice(pack)) : "不明",
+		),
 		meta: { width: "86px" },
 	},
 	{
@@ -143,14 +194,16 @@ const columns: WikiTableColumnDef<Pack>[] = [
 		filterFn: packTextFilter,
 		cell: ({ getValue }) => {
 			const items = String(getValue() || "");
-			return items ? items.split("\n").map((item, index) => <PackItem key={index} name={item} />) : "不明";
+			return items
+				? items.split("\n").map((item, index) => <PackItem key={index} name={item} />)
+				: "不明";
 		},
 		meta: { width: "280px" },
 	},
 	{
 		id: "交換対象",
 		header: "交換対象",
-		accessorFn: row => exchangeTargets(row) || undefined,
+		accessorFn: (row) => exchangeTargets(row) || undefined,
 		sortUndefined: "last",
 		filterFn: createCustomFilterFn<Pack>(exchangeTargets),
 		cell: ({ row }) => {
@@ -160,8 +213,14 @@ const columns: WikiTableColumnDef<Pack>[] = [
 			return exchanges.map(({ 交換券, 交換対象 }) => (
 				<div key={交換券} className="py-1">
 					{showHeading && <h2 className="mb-1 font-semibold">{交換券}</h2>}
-					<section ref={focusScrollableTargets} aria-label={交換券} className="max-h-72 overflow-y-auto">
-						{交換対象.split("\n").map((name) => <PackItem key={name} name={name} />)}
+					<section
+						ref={focusScrollableTargets}
+						aria-label={交換券}
+						className="max-h-72 overflow-y-auto"
+					>
+						{交換対象.split("\n").map((name) => (
+							<PackItem key={name} name={name} />
+						))}
 					</section>
 				</div>
 			));
@@ -170,11 +229,13 @@ const columns: WikiTableColumnDef<Pack>[] = [
 	},
 	{
 		id: "購入条件",
-		accessorFn: row => purchaseCondition(row) || undefined,
+		accessorFn: (row) => purchaseCondition(row) || undefined,
 		sortUndefined: "last",
 		header: "購入条件",
 		filterFn: createCustomFilterFn<Pack>(purchaseCondition),
-		cell: ({ getValue }) => <span className="whitespace-pre-line">{String(getValue() ?? "")}</span>,
+		cell: ({ getValue }) => (
+			<span className="whitespace-pre-line">{String(getValue() ?? "")}</span>
+		),
 		meta: { width: "160px" },
 	},
 ];
@@ -183,11 +244,18 @@ const forecastColumns: WikiTableColumnDef<Forecast>[] = [
 	{ accessorKey: "name", header: "パック名", meta: { width: "230px" } },
 	{ accessorKey: "frequency", header: "販売頻度", meta: { width: "116px" } },
 	{
-		accessorKey: "latest", header: "直近の販売開始日", meta: { width: "184px" },
+		accessorKey: "latest",
+		header: "直近の販売開始日",
+		meta: { width: "184px" },
 		cell: ({ row }) => <NoticeLink url={row.original.url} label={row.original.latest} />,
 	},
 	{ accessorKey: "next", header: "次回販売予想日", meta: { width: "184px" } },
-	{ accessorKey: "count", header: "販売回数", meta: { width: "100px" }, ...textCell<Forecast>(row => `${row.count}回`) },
+	{
+		accessorKey: "count",
+		header: "販売回数",
+		meta: { width: "100px" },
+		...textCell<Forecast>((row) => `${row.count}回`),
+	},
 ];
 
 const todayInJapan = () => jstMidnight(Date.now());
@@ -213,7 +281,7 @@ function subscribeToDateChange(notify: () => void) {
 
 function Forecasts({ packs }: { packs: Pack[] }) {
 	const today = useSyncExternalStore(subscribeToDateChange, todayInJapan, () => null);
-	const data = useMemo(() => today === null ? [] : forecastSales(packs, today), [packs, today]);
+	const data = useMemo(() => (today === null ? [] : forecastSales(packs, today)), [packs, today]);
 	return (
 		<>
 			<p className="mb-3 text-sm">
@@ -222,8 +290,12 @@ function Forecasts({ packs }: { packs: Pack[] }) {
 			<details className="mb-3 text-sm">
 				<summary className="cursor-pointer">次回販売日の予想条件</summary>
 				<ul className="mt-2 list-disc space-y-1 pl-5">
-					<li>毎月連続で販売され、各月の販売開始日の差が10日以内なら、開始日の中央値を使います。</li>
-					<li>それ以外は、販売間隔の3分の2以上が中央値の±25%に収まる場合に、直近の販売開始日にその中央値を足して次回を予想します。</li>
+					<li>
+						毎月連続で販売され、各月の販売開始日の差が10日以内なら、開始日の中央値を使います。
+					</li>
+					<li>
+						それ以外は、販売間隔の3分の2以上が中央値の±25%に収まる場合に、直近の販売開始日にその中央値を足して次回を予想します。
+					</li>
 					<li>直近の販売開始から2周期を超えたパックは除きます。</li>
 				</ul>
 			</details>
@@ -232,29 +304,47 @@ function Forecasts({ packs }: { packs: Pack[] }) {
 	);
 }
 
-const unitFormat = new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const unitFormat = new Intl.NumberFormat("ja-JP", {
+	minimumFractionDigits: 3,
+	maximumFractionDigits: 3,
+});
 
 const rankingColumns: WikiTableColumnDef<Ranking>[] = [
 	{ accessorKey: "rank", header: "順位", meta: { width: "68px" } },
 	{
-		accessorKey: "name", header: "パック名", meta: { width: "210px" },
+		accessorKey: "name",
+		header: "パック名",
+		meta: { width: "210px" },
 		cell: ({ row }) => <NoticeLink url={row.original.url} label={row.original.name} />,
 	},
-	{ accessorKey: "rate", header: "個/円", meta: { width: "108px" }, ...textCell<Ranking>(row => `${unitFormat.format(row.rate)}個/円`) },
 	{
-		id: "pricePerItem", header: "円/個", meta: { width: "132px" },
-		accessorFn: row => row.price / row.amount,
-		...textCell<Ranking>(row => `¥${unitFormat.format(row.price / row.amount)}/個`),
+		accessorKey: "rate",
+		header: "個/円",
+		meta: { width: "108px" },
+		...textCell<Ranking>((row) => `${unitFormat.format(row.rate)}個/円`),
 	},
 	{
-		accessorKey: "amount", header: "数量", meta: { width: "96px" },
+		id: "pricePerItem",
+		header: "円/個",
+		meta: { width: "132px" },
+		accessorFn: (row) => row.price / row.amount,
+		...textCell<Ranking>((row) => `¥${unitFormat.format(row.price / row.amount)}/個`),
+	},
+	{
+		accessorKey: "amount",
+		header: "数量",
+		meta: { width: "96px" },
 		cell: ({ row }) => `${priceFormat.format(row.original.amount)}個`,
-		filterFn: createCustomFilterFn<Ranking>(({ amount }) => `${priceFormat.format(amount)}個 ${amount}個`),
+		filterFn: createCustomFilterFn<Ranking>(
+			({ amount }) => `${priceFormat.format(amount)}個 ${amount}個`,
+		),
 	},
 	{
-		accessorKey: "price", header: "販売価格", meta: { width: "100px" },
+		accessorKey: "price",
+		header: "販売価格",
+		meta: { width: "100px" },
 		cell: ({ row }) => formatPrice(row.original.price),
-		filterFn: createCustomFilterFn<Ranking>(row => priceSearch(row.price)),
+		filterFn: createCustomFilterFn<Ranking>((row) => priceSearch(row.price)),
 	},
 	{ accessorKey: "period", header: "販売期間", meta: { width: "190px" } },
 ];
@@ -262,7 +352,13 @@ const rankingColumns: WikiTableColumnDef<Ranking>[] = [
 function RankingItemIcon({ name }: { name: string }) {
 	const portrait = useContext(PortraitContext)[name];
 	return (
-		<SeesaaWikiImage src={icons[name] || portrait?.icon || ""} alt="" width={28} height={28} className="shrink-0" />
+		<SeesaaWikiImage
+			src={icons[name] || portrait?.icon || ""}
+			alt=""
+			width={28}
+			height={28}
+			className="shrink-0"
+		/>
 	);
 }
 
@@ -290,7 +386,9 @@ function ItemRankings({ packs }: { packs: Pack[] }) {
 				noOptionsText="該当するアイテムはありません"
 				filterOptions={(options, { inputValue }) => {
 					const query = normalizeQuery(inputValue);
-					return query ? options.filter(name => normalizeQuery(name).includes(query)) : options;
+					return query
+						? options.filter((name) => normalizeQuery(name).includes(query))
+						: options;
 				}}
 				renderInput={({ slotProps, ...params }) => (
 					<TextField
@@ -298,7 +396,10 @@ function ItemRankings({ packs }: { packs: Pack[] }) {
 						label="アイテムを検索・選択"
 						slotProps={{
 							...slotProps,
-							input: { ...slotProps.input, startAdornment: <RankingItemIcon name={item} /> },
+							input: {
+								...slotProps.input,
+								startAdornment: <RankingItemIcon name={item} />,
+							},
 						}}
 					/>
 				)}
@@ -306,46 +407,64 @@ function ItemRankings({ packs }: { packs: Pack[] }) {
 					<li key={key} {...props}>
 						<RankingItemIcon name={name} />
 						<span className="mx-2 flex-1 text-sm">{name}</span>
-						<span className="text-xs tabular-nums text-gray-600">{offers.get(name)?.size}件</span>
+						<span className="text-xs tabular-nums text-gray-600">
+							{offers.get(name)?.size}件
+						</span>
 					</li>
 				)}
 			/>
-			<Table key={item} data={data} columns={rankingColumns} tableId={`paid-packs-ranking-${item}`} />
+			<Table
+				key={item}
+				data={data}
+				columns={rankingColumns}
+				tableId={`paid-packs-ranking-${item}`}
+			/>
 		</>
 	);
 }
 
-const saleDate = (sale: HistoryRow["sales"][number]) => sale.date + (sale.announcement ? "（告知日）" : "");
-const firstSale = (row: HistoryRow) => row.sales.length ? saleDate(row.sales[0]) : row.status === "なし" ? "なし" : "不明";
-const elapsedDays = (row: HistoryRow) => row.sales.length ? `${row.sales[0].elapsed}日` : "";
+const saleDate = (sale: HistoryRow["sales"][number]) =>
+	sale.date + (sale.announcement ? "（告知日）" : "");
+const firstSale = (row: HistoryRow) =>
+	row.sales.length ? saleDate(row.sales[0]) : row.status === "なし" ? "なし" : "不明";
+const elapsedDays = (row: HistoryRow) => (row.sales.length ? `${row.sales[0].elapsed}日` : "");
 const matchElapsedText = createCustomFilterFn<HistoryRow>(elapsedDays);
 const elapsedFilter: typeof matchElapsedText = (row, id, value, meta) => {
 	const query = normalizeQuery(value);
-	return /^\d+日$/.test(query) ? elapsedDays(row.original) === query : matchElapsedText(row, id, value, meta);
+	return /^\d+日$/.test(query)
+		? elapsedDays(row.original) === query
+		: matchElapsedText(row, id, value, meta);
 };
 const moreSales = (count: number) => `ほか${count - 1}件`;
 
 function saleSearch({ sales }: HistoryRow) {
 	if (sales.length < 2) return sales[0]?.name ?? "";
-	return sales.map((sale, index) => index ? `${saleDate(sale)} ${sale.name}` : `${sale.name}\n${moreSales(sales.length)}`).join("\n");
+	return sales
+		.map((sale, index) =>
+			index ? `${saleDate(sale)} ${sale.name}` : `${sale.name}\n${moreSales(sales.length)}`,
+		)
+		.join("\n");
 }
 
 function SaleLinks({ sales }: { sales: HistoryRow["sales"] }) {
 	const [open, setOpen] = useState(false);
 	if (!sales.length) return null;
-	const link = (sale: HistoryRow["sales"][number]) => <NoticeLink url={sale.url} label={sale.name} />;
+	const link = (sale: HistoryRow["sales"][number]) => (
+		<NoticeLink url={sale.url} label={sale.name} />
+	);
 	return (
 		<>
 			{link(sales[0])}
 			{sales.length > 1 && (
-				<details onToggle={event => setOpen(event.currentTarget.open)}>
+				<details onToggle={(event) => setOpen(event.currentTarget.open)}>
 					<summary className="cursor-pointer text-sm">{moreSales(sales.length)}</summary>
 					<div className="max-h-64 overflow-y-auto text-sm">
-						{open && sales.slice(1).map(sale => (
-							<div key={`${sale.url}:${sale.name}`}>
-								{saleDate(sale)} {link(sale)}
-							</div>
-						))}
+						{open &&
+							sales.slice(1).map((sale) => (
+								<div key={`${sale.url}:${sale.name}`}>
+									{saleDate(sale)} {link(sale)}
+								</div>
+							))}
 					</div>
 				</details>
 			)}
@@ -355,34 +474,47 @@ function SaleLinks({ sales }: { sales: HistoryRow["sales"] }) {
 
 const historyColumns: WikiTableColumnDef<HistoryRow>[] = [
 	{
-		accessorKey: "rarity", header: "☆", meta: { width: "64px" },
-		...textCell<HistoryRow>(row => `☆${row.rarity}`),
+		accessorKey: "rarity",
+		header: "☆",
+		meta: { width: "64px" },
+		...textCell<HistoryRow>((row) => `☆${row.rarity}`),
 	},
 	{
-		accessorKey: "page", header: "名前", meta: { width: "210px" },
+		accessorKey: "page",
+		header: "名前",
+		meta: { width: "210px" },
 		cell: ({ row }) => <PackItem name={row.original.page} />,
 	},
 	{
-		id: "release", header: "実装日", meta: { width: "112px" },
-		accessorFn: row => row.release || undefined,
+		id: "release",
+		header: "実装日",
+		meta: { width: "112px" },
+		accessorFn: (row) => row.release || undefined,
 		sortUndefined: "last",
 	},
 	{
-		id: "first", header: "初販売日", meta: { width: "116px" },
-		accessorFn: row => row.sales[0]?.date,
+		id: "first",
+		header: "初販売日",
+		meta: { width: "116px" },
+		accessorFn: (row) => row.sales[0]?.date,
 		sortUndefined: "last",
 		...textCell<HistoryRow>(firstSale),
 	},
 	{
-		id: "elapsed", header: "初販売まで", meta: { width: "122px" },
-		accessorFn: row => row.sales[0]?.elapsed,
+		id: "elapsed",
+		header: "初販売まで",
+		meta: { width: "122px" },
+		accessorFn: (row) => row.sales[0]?.elapsed,
 		sortUndefined: "last",
 		cell: ({ row }) => elapsedDays(row.original),
 		filterFn: elapsedFilter,
 	},
 	{
-		id: "sales", header: "販売パック", meta: { width: "260px" },
-		accessorFn: row => row.sales.length ? row.sales.map(sale => sale.name).join("\n") : undefined,
+		id: "sales",
+		header: "販売パック",
+		meta: { width: "260px" },
+		accessorFn: (row) =>
+			row.sales.length ? row.sales.map((sale) => sale.name).join("\n") : undefined,
 		sortUndefined: "last",
 		filterFn: createCustomFilterFn<HistoryRow>(saleSearch),
 		cell: ({ row }) => <SaleLinks sales={row.original.sales} />,
@@ -413,14 +545,17 @@ function DeferredTable({ children }: { children: ReactNode }) {
 			window.clearTimeout(timer);
 			window.removeEventListener("scroll", schedule);
 		};
-		const observer = new IntersectionObserver(entries => {
-			if (entries.at(-1)?.isIntersecting) {
-				window.addEventListener("scroll", schedule);
-				schedule();
-			} else {
-				cancel();
-			}
-		}, { rootMargin: "0px 0px 400px" });
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.at(-1)?.isIntersecting) {
+					window.addEventListener("scroll", schedule);
+					schedule();
+				} else {
+					cancel();
+				}
+			},
+			{ rootMargin: "0px 0px 400px" },
+		);
 		observer.observe(ref.current);
 		return () => {
 			observer.disconnect();
@@ -428,9 +563,13 @@ function DeferredTable({ children }: { children: ReactNode }) {
 		};
 	}, [visible]);
 
-	return visible ? children : (
+	return visible ? (
+		children
+	) : (
 		<div ref={ref} className="min-h-screen">
-			<button type="button" onClick={() => setVisible(true)}>表を表示</button>
+			<button type="button" onClick={() => setVisible(true)}>
+				表を表示
+			</button>
 		</div>
 	);
 }
@@ -450,23 +589,34 @@ export default function PaidPacks({ packs, portraits }: { packs: Pack[]; portrai
 			</section>
 			<section className="mb-8">
 				<Heading level={1} id={contents[1].id} title={contents[1].name} />
-				<DeferredTable><ItemRankings packs={packs} /></DeferredTable>
+				<DeferredTable>
+					<ItemRankings packs={packs} />
+				</DeferredTable>
 			</section>
 			<section className="mb-8">
 				<Heading level={1} id={contents[2].id} title={contents[2].name} />
-				<DeferredTable><Forecasts packs={packs} /></DeferredTable>
+				<DeferredTable>
+					<Forecasts packs={packs} />
+				</DeferredTable>
 			</section>
 			{(["フレンズ", "フォト"] as const).map((kind, index) => {
 				const rows = history.get(kind) ?? [];
-				const sold = rows.filter(row => row.status === "あり").length;
+				const sold = rows.filter((row) => row.status === "あり").length;
 				const { id, name } = contents[index + 3];
 				return (
 					<section key={id} className="mb-8">
 						<Heading level={1} id={id} title={name} />
-						<p className="font-semibold">販売あり：{sold}　販売なし：{rows.length - sold}　合計：{rows.length}</p>
+						<p className="font-semibold">
+							販売あり：{sold}　販売なし：{rows.length - sold}　合計：{rows.length}
+						</p>
 						<DeferredTable>
 							{kind === "フレンズ" && <FirstSaleChart rows={rows} />}
-							<Table data={rows} columns={historyColumns} tableId={id} initialSorting={[{ id: "release", desc: true }]} />
+							<Table
+								data={rows}
+								columns={historyColumns}
+								tableId={id}
+								initialSorting={[{ id: "release", desc: true }]}
+							/>
 						</DeferredTable>
 					</section>
 				);

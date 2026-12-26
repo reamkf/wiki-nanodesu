@@ -147,9 +147,7 @@ const FriendsGraph: React.FC<FriendsGraphProps> = ({ data, onSelectFriend }) => 
 			});
 
 		// 初期ズーム設定（少し引いた状態で表示）
-		svg.call(zoom)
-			.call(zoom.translateTo, 0, 0)
-			.call(zoom.scaleTo, 0.8); // 初期ズームレベルを0.8に設定
+		svg.call(zoom).call(zoom.translateTo, 0, 0).call(zoom.scaleTo, 0.8); // 初期ズームレベルを0.8に設定
 
 		// ノードとリンクのデータを複製して使用
 		const nodes = data.nodes.map((node) => ({ ...node }));
@@ -263,7 +261,13 @@ const FriendsGraph: React.FC<FriendsGraphProps> = ({ data, onSelectFriend }) => 
 			.join("path")
 			.attr("class", ([id]) => `group-${id}`)
 			.attr("fill", ([id]) => GROUP_COLORS[id % GROUP_COLORS.length])
-			.attr("stroke", ([id]) => d3Color(GROUP_COLORS[id % GROUP_COLORS.length])?.darker().toString() ?? "#333")
+			.attr(
+				"stroke",
+				([id]) =>
+					d3Color(GROUP_COLORS[id % GROUP_COLORS.length])
+						?.darker()
+						.toString() ?? "#333",
+			)
 			.attr("fill-opacity", 0.4)
 			.attr("stroke-width", 2)
 			.attr("stroke-opacity", 0.7)

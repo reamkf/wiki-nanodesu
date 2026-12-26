@@ -68,10 +68,7 @@ export default function NanairoTable({
 	tableId: string;
 	showEffect: boolean;
 }) {
-	const customFilterFn = useMemo(
-		() => createCustomFilterFn<NanairoRow>(getSearchableText),
-		[],
-	);
+	const customFilterFn = useMemo(() => createCustomFilterFn<NanairoRow>(getSearchableText), []);
 
 	const columns = useMemo<WikiTableColumnDef<NanairoRow>[]>(() => {
 		const baseColumns: WikiTableColumnDef<NanairoRow>[] = [

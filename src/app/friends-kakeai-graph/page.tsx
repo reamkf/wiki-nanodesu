@@ -12,7 +12,10 @@ export default async function Page() {
 	const { nodes, links } = await getFriendsKakeaiData();
 	// D3はリンクのIDをノード参照に置き換えるため、描画用のデータと分ける。
 	const positions = nodes.map((node) => ({ ...node }));
-	const simulation = kakeaiSimulation(positions, links.map((link) => ({ ...link })));
+	const simulation = kakeaiSimulation(
+		positions,
+		links.map((link) => ({ ...link })),
+	);
 	while (simulation.alpha() > simulation.alphaMin()) simulation.tick();
 
 	const layout = nodes.map((node, i) => ({
