@@ -8,10 +8,16 @@ type Rule = {
 	strict: boolean;
 	values?: string[];
 	source?: string;
-	format?: "activation-rate" | "skill-condition";
+	format?: "activation-rate" | "skill-condition" | "status-power";
 };
 export type Violation = { row: number; column: string; value: string; strict: boolean };
 const csvDirectory = join(dirname(fileURLToPath(import.meta.url)), "..", "csv");
+
+const amount = String.raw`\d+(?:\.\d+)?`;
+const powerNote = new RegExp(String.raw`^([^~]+)~~\(${amount}%?(?:未満|超|以上|以下)?\)$`);
+const numericPower = new RegExp(
+	String.raw`^(?:\d+回|反射率${amount}%|発生率\+${amount}%(?:~~成功率\+${amount}%)?)$`,
+);
 
 const percent = String.raw`(?:100|[1-9]?\d)%`;
 const probability = String.raw`(?:\(表記なし\))?(?:超高|高|中|低)確率(?:\(${percent}\))?`;
@@ -19,10 +25,53 @@ const activationRate = new RegExp(
 	`^(?:-|(?:確定付与|${percent}|(?:${percent}/)?${probability})(?:~~たいき発動率${percent})?)$`,
 );
 const healthCondition = new RegExp(
-	`^(?:自身の)?たいりょくが?${percent}(?:以上|以下)?(?:のとき|になったとき)?$`,
+	`^(?:自身の)?たいりょくが?${percent}(?:以上(?:または${percent}以下)?|以下)?(?:のとき|になったとき)?$`,
 );
+const damageThresholdCondition = new RegExp(
+	String.raw`^たいりょく(${percent})以下になる、または\1以下でダメージを受けたとき$`,
+);
+const extraMpCondition = /^1回発動分以上のMPを追加で(?:[1-9]\d*)?消費した場合$/;
+const randomEffectCondition = /^(?:[2-9]|[1-9]\d+)効果からランダム$/;
+const opponentCountCondition = /^相手が[1-9]\d*体(?:以上|以下)?のとき$/;
+const activeCountCondition =
+	/^ギブアップ(?:していない|(?:中|状態)?では?ない)(?:味方|相手)が[1-9]\d*人(?:以上|以下)?(?:の場合|になったとき)?$/;
 const terrain = "(?:サバンナ|ジャングル|さばく|みずべ|どうくつ|寒冷地|やま|まち)";
 const terrainCondition = new RegExp(`^地形が${terrain}(?:か${terrain})*$`);
+
+const attributes = new Set([
+	"フレンドリー",
+	"ファニー",
+	"リラックス",
+	"アクティブ",
+	"ラブリー",
+	"マイペース",
+]);
+
+function isStatusCondition(part: string): boolean {
+	const statuses = rules.状態異常スキル一覧.状態異常.values;
+	const self = /^自身が(.+)状態$/.exec(part);
+	if (self) return statuses.includes(self[1]);
+	const excluded = /^自身が(.+)状態でない$/.exec(part);
+	const target = excluded ?? /^(.+)状態の(?:味方|相手)$/.exec(part);
+	if (!target) return false;
+	const names = target[1].split(excluded ? "、" : "または");
+	return (
+		names.length <= statuses.length &&
+		names.every((name, i) => statuses.includes(name) && names.indexOf(name) === i)
+	);
+}
+
+function isAttributeCondition(part: string): boolean {
+	const damage = /^(.+)属性(?:に与える|から受ける)ダメージ$/.exec(part);
+	if (damage) return attributes.has(damage[1]);
+	const match = /^(.+)属性の(?:味方|相手)$/.exec(part);
+	if (!match) return false;
+	const names = match[1].split("、");
+	return (
+		names.length <= attributes.size &&
+		names.every((name, i) => attributes.has(name) && names.indexOf(name) === i)
+	);
+}
 
 export function validateCsv(
 	file: string,
@@ -66,9 +115,25 @@ export function validateCsv(
 	function validator(rule: Rule) {
 		if (rule.format === "activation-rate") return (value: string) => activationRate.test(value);
 		const allowed = rule.values ? new Set(rule.values) : source(rule.source!);
+		if (rule.format === "status-power") {
+			return (value: string) => {
+				if (allowed.has(value) || numericPower.test(value)) return true;
+				const note = powerNote.exec(value);
+				return note !== null && allowed.has(note[1]);
+			};
+		}
 		if (rule.format === "skill-condition") {
 			const acceptsPart = (part: string) =>
-				allowed.has(part) || healthCondition.test(part) || terrainCondition.test(part);
+				allowed.has(part) ||
+				healthCondition.test(part) ||
+				damageThresholdCondition.test(part) ||
+				extraMpCondition.test(part) ||
+				randomEffectCondition.test(part) ||
+				activeCountCondition.test(part) ||
+				opponentCountCondition.test(part) ||
+				terrainCondition.test(part) ||
+				isAttributeCondition(part) ||
+				isStatusCondition(part);
 			return (value: string) =>
 				value === "-" || (value.includes("~~") ? value.split("~~").every(acceptsPart) : acceptsPart(value));
 		}
