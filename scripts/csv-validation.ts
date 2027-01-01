@@ -8,7 +8,7 @@ type Rule = {
 	strict: boolean;
 	values?: string[];
 	source?: string;
-	format?: "activation-rate" | "skill-condition" | "status-power";
+	format?: "activation-rate" | "skill-condition" | "skill-note" | "status-power";
 };
 export type Violation = { row: number; column: string; value: string; strict: boolean };
 const csvDirectory = join(dirname(fileURLToPath(import.meta.url)), "..", "csv");
@@ -33,6 +33,7 @@ const damageThresholdCondition = new RegExp(
 const extraMpCondition = /^1回発動分以上のMPを追加で(?:[1-9]\d*)?消費した場合$/;
 const randomEffectCondition = /^(?:[2-9]|[1-9]\d+)効果からランダム$/;
 const opponentCountCondition = /^相手が[1-9]\d*体(?:以上|以下)?のとき$/;
+const delayedActivation = /^[1-9]\d*ターン後に発動$/;
 const activeCountCondition =
 	/^ギブアップ(?:していない|(?:中|状態)?では?ない)(?:味方|相手)が[1-9]\d*人(?:以上|以下)?(?:の場合|になったとき)?$/;
 const terrain = "(?:サバンナ|ジャングル|さばく|みずべ|どうくつ|寒冷地|やま|まち)";
@@ -117,6 +118,7 @@ export function validateCsv(
 	}
 	function validator(rule: Rule) {
 		if (rule.format === "activation-rate") return (value: string) => activationRate.test(value);
+		if (rule.format === "skill-note") return (value: string) => !/[0-9０-９]ターン後/.test(value);
 		const allowed = rule.values ? new Set(rule.values) : source(rule.source!);
 		if (rule.format === "status-power") {
 			return (value: string) => {
@@ -126,7 +128,7 @@ export function validateCsv(
 			};
 		}
 		if (rule.format === "skill-condition") {
-			const acceptsPart = (part: string) =>
+			const acceptsPart = (part: string, index = 0) =>
 				allowed.has(part) ||
 				healthCondition.test(part) ||
 				damageThresholdCondition.test(part) ||
@@ -134,6 +136,7 @@ export function validateCsv(
 				randomEffectCondition.test(part) ||
 				activeCountCondition.test(part) ||
 				opponentCountCondition.test(part) ||
+				(index === 0 && delayedActivation.test(part)) ||
 				terrainCondition.test(part) ||
 				isAttributeCondition(part) ||
 				isStatusCondition(part);
